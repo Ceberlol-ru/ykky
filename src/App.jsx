@@ -1,0 +1,4865 @@
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Search, Copy, Check, Pencil, Trash2, Plus, X, Tag, Sun, Moon, Info, GripVertical, Rows3, LayoutGrid, Star, Flame } from 'lucide-react';
+
+const LIGHT_THEME = {
+  name: 'Yukki',
+  fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  bg: '#FFF8F9',
+  lane: '#FFF0F2',
+  card: '#FFFFFF',
+  fg: '#0F172A',
+  mutedText: '#475569',
+  primary: '#F4485E',
+  primaryFg: '#FFFFFF',
+  accent: '#2CB58F',
+  status: {
+    success: { bg: '#DCFCE7', fg: '#166534' },
+    warning: { bg: '#FEF3C7', fg: '#92400E' },
+    danger: { bg: '#FEE2E2', fg: '#991B1B' },
+    neutral: { bg: '#E4E7EC', fg: '#374151' },
+  },
+};
+
+const DARK_THEME = {
+  name: 'Yukki Dark',
+  fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+  bg: '#18181F',
+  lane: '#212029',
+  card: '#282632',
+  fg: '#F1F5F9',
+  mutedText: '#CBD5E1',
+  primary: '#FB7185',
+  primaryFg: '#0F172A',
+  accent: '#34D399',
+  status: {
+    success: { bg: '#14532D', fg: '#BBF7D0' },
+    warning: { bg: '#78350F', fg: '#FDE68A' },
+    danger: { bg: '#7F1D1D', fg: '#FECACA' },
+    neutral: { bg: '#334155', fg: '#E2E8F0' },
+  },
+};
+
+const TEMPLATE_COLORS = [
+  { id: 'red', label: 'Красный', bg: '#FECACA', border: '#F87171', darkBg: '#3D1E26', darkBorder: '#883447', dot: '#EF4444' },
+  { id: 'blue', label: 'Синий', bg: '#DBEAFE', border: '#93C5FD', darkBg: '#1B2D4A', darkBorder: '#355C96', dot: '#3B82F6' },
+  { id: 'yellow', label: 'Жёлтый', bg: '#FEF08A', border: '#FDE047', darkBg: '#3D3516', darkBorder: '#8C7A26', dot: '#EAB308' },
+  { id: 'purple', label: 'Фиолетовый', bg: '#F3E8FF', border: '#D8B4FE', darkBg: '#2E2147', darkBorder: '#64469C', dot: '#A855F7' },
+  { id: 'pink', label: 'Розовый', bg: '#FCE7F3', border: '#F9A8D4', darkBg: '#3F1F38', darkBorder: '#8A3B79', dot: '#EC4899' },
+  { id: 'green', label: 'Зелёный', bg: '#DCFCE7', border: '#86EFAC', darkBg: '#19362B', darkBorder: '#2F6E56', dot: '#22C55E' },
+  { id: 'teal', label: 'Бирюзовый', bg: '#CCFBF1', border: '#5EEAD4', darkBg: '#173638', darkBorder: '#2B6E73', dot: '#14B8A6' },
+  { id: 'light-yellow', label: 'Светло-жёлтый', bg: '#FEF9C3', border: '#FDE047', darkBg: '#3A3620', darkBorder: '#7D743B', dot: '#FACC15' },
+  { id: 'beige', label: 'Бежевый', bg: '#F3E8D9', border: '#D6BFA3', darkBg: '#362E26', darkBorder: '#786654', dot: '#C2A886' },
+  { id: 'orange', label: 'Оранжевый', bg: '#FFEDD5', border: '#FDBA74', darkBg: '#422616', darkBorder: '#9A5226', dot: '#F97316' },
+  { id: 'purple-yellow', label: 'номер+почта', bg: 'linear-gradient(135deg, #F3E8FF 0%, #F3E8FF 25%, #FEF9C3 100%)', border: '#D8B4FE', darkBg: 'linear-gradient(135deg, #2E2147 0%, #2E2147 30%, #3D3516 100%)', darkBorder: '#785A7A', dot: 'linear-gradient(135deg, #A855F7 0%, #A855F7 25%, #FACC15 100%)' },
+  { id: 'purple-blue', label: 'Номер+ПД', bg: 'linear-gradient(135deg, #F3E8FF 0%, #F3E8FF 15%, #DBEAFE 100%)', border: '#D8B4FE', darkBg: 'linear-gradient(135deg, #2E2147 0%, #2E2147 25%, #1B2D4A 100%)', darkBorder: '#4E528C', dot: 'linear-gradient(135deg, #A855F7 0%, #A855F7 15%, #3B82F6 100%)' },
+];
+
+const DARK_TAG_FILTER_STYLES = {
+  red: { bg: '#3F181E', border: 'rgba(248, 113, 113, 0.55)', color: '#FDA4AF' },
+  green: { bg: '#11382A', border: 'rgba(52, 211, 153, 0.55)', color: '#5EEAD4' },
+  pink: { bg: '#3D1A34', border: 'rgba(244, 114, 182, 0.55)', color: '#F9A8D4' },
+  yellow: { bg: '#383014', border: 'rgba(250, 204, 21, 0.5)', color: '#FDE047' },
+  'light-yellow': { bg: '#363218', border: 'rgba(253, 224, 71, 0.45)', color: '#FEF08A' },
+  blue: { bg: '#172842', border: 'rgba(96, 165, 250, 0.55)', color: '#93C5FD' },
+  purple: { bg: '#291D40', border: 'rgba(192, 132, 252, 0.55)', color: '#D8B4FE' },
+  teal: { bg: '#133234', border: 'rgba(45, 212, 191, 0.55)', color: '#5EEAD4' },
+  orange: { bg: '#3D2214', border: 'rgba(251, 146, 60, 0.55)', color: '#FDBA74' },
+  beige: { bg: '#332B23', border: 'rgba(214, 191, 163, 0.5)', color: '#E7D5C0' },
+};
+
+function getDarkTagFilterStyle(tagColorId, colorObj) {
+  if (DARK_TAG_FILTER_STYLES[tagColorId]) {
+    return DARK_TAG_FILTER_STYLES[tagColorId];
+  }
+  return {
+    bg: colorObj.darkBg,
+    border: 'rgba(192, 132, 252, 0.55)',
+    color: '#E9D5FF',
+  };
+}
+
+const META_PREFIX = '__TEMPLATE_META__:';
+const INFO_PREFIX = '__HEADER_INFO__:';
+const TAG_COLORS_PREFIX = '__TAG_COLORS__:';
+const CANCEL_PREFIX = '__CANCEL_REASONS__:';
+const NONRES_PREFIX = '__NONRESIDENT_TEMPLATES__:';
+const NEW_BADGE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+
+const GRID_COLS_CLASSES = {
+  6: 'grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6',
+  7: 'grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7',
+  8: 'grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
+};
+
+const DEFAULT_NONRES_TEMPLATES = [
+  { id: 'nr-1', title: 'НАПРАВИТЬ ВСЕ ФОТОГРАФИИ [ ПД ]', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для изменения паспортных данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны.\n3) Документ, подтверждающий обновление паспорта в консульстве или посольстве.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-2', title: 'СМЕНА НОМЕРА ТЕЛЕФОНА', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Для изменения номера телефона необходимо направить ответным письмом:\n\n1) Отдельное фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны;\n3) Написать действующий номер телефона из анкеты и новый номер.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-3', title: 'СТАРЫЙ и НОВЫЙ НОМЕР', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Для внесения изменений направьте номер телефона указанный сейчас в Вашей анкете и новый номер телефона.' },
+  { id: 'nr-4', title: 'НОМЕР ИЗМЕНЕН', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваш номер телефона был изменен в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона горячей линии 8-800-600-77-27. Звонок бесплатный.' },
+  { id: 'nr-5', title: 'ДАННЫЕ ИЗМЕНЕНЫ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваши данные были изменены в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона 8-800-600-77-27. Звонок бесплатный.' },
+  { id: 'nr-6', title: 'РЕЗ-НЕРЕЗ / НЕРЕЗ-РЕЗ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Ваша анкета была зарегистрирована некорректно. Изменение типа анкеты произойдёт в течение 5-ти рабочих дней, пожалуйста, ожидайте.' },
+  { id: 'nr-7', title: 'КОМУ ДОСТУПЕН ЗАЁМ', color: '', tag: '', body: '[~robot1c] Здравствуйте! К сожалению, оформление займа в нашей компании доступно только для Граждан Российской Федерации, а также гражданам Казахстана, Кыргызстана, Узбекистана и Таджикистана.' },
+  { id: 'nr-8', title: 'СЕЛФИ ПОЛНОСТЬЮ', color: 'blue', tag: '', body: '[~robot1c] Селфи с паспортом необходимо сделать так, чтобы документ и Ваше лицо были видны полностью. Для внесения изменений в анкету просим направить новое фото.' },
+  { id: 'nr-9', title: 'СМЕНА НОМЕР И ПОЧТЫ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Для изменения данных необходимо направить в одном сообщении ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках;\n3) Написать действующий адрес почты из анкеты и новый;\n4) Также направить номер телефона указанный сейчас в Вашей анкете и новый номер телефона.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-10', title: 'ПИШЕТ С ДРУГОЙ ПОЧТЫ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Запрос необходимо направить с адреса электронной почты, указанной в Вашей анкете.\n\nВ обращении необходимо направить:\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны;\n3) Написать действующий номер телефона из анкеты и новый.\n\nЕсли у Вас не имеется доступа к электронной почте, укажите дополнительно старый адрес почты из анкеты и новый адрес электронной почты.\nВсе данные необходимо направить в одном сообщении.' },
+  { id: 'nr-11', title: 'ОТКАЗ [ 30 ДНЕЙ ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Мы вынуждены отказать в замене номера телефона, номер не прошел проверку на безопасность, пожалуйста, обратитесь через 30 дней.' },
+  { id: 'nr-12', title: 'ОТКАЗ [ПРИ ФОТОШОПЕ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Вам отказано в смене данных.' },
+  { id: 'nr-13', title: 'ПАТЕНТ ИЛИ РЕГИСТРАЦИЯ', color: '', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом фотографию документа с регистрацией по месту пребывания или патент сфотографированный с двух сторон.' },
+  { id: 'nr-14', title: '2-3 СТРАНИЦА ПАСПОРТА + МК', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото миграционной карты.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-15', title: '2-3 СТРАНИЦА ПАСПОРТА + ВНЖ', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото документа вида на жительство (ВНЖ).\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-16', title: '2-3 СТРАНИЦА ПАСПОРТА + РВП', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото разрешения на временное проживание (РВП).\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-17', title: '2-3 СТР. ПАСПОРТА + РЕГИСТРАЦИЯ', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото регистрации по месту пребывания.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-18', title: 'СКАНЫ ПРИКРЕПЛЕНЫ', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Документы успешно прикреплены в Вашей анкете, теперь Вы можете продолжить оформление заявки на заём' },
+  { id: 'nr-19', title: 'СКАН КОПИЯ', color: 'teal', tag: '', body: '[~robot1c] Здравствуйте! К сожалению, скан копии не принимаются, документы необходимо сфотографировать. Для внесения изменений в анкету просим направить отдельное фото.' },
+  { id: 'nr-20', title: 'ЗАПРОС ID-КАРТЫ', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для изменения паспортных данных необходимо направить ответным письмом:\n\nЛицевую сторону и оборотную сторону ID-карты, на котором все данные будут отчетливо видны.' },
+  { id: 'nr-21', title: 'ОТДЕЛЬНО МК', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Направьте, пожалуйста, фотографию миграционной карты.' },
+  { id: 'nr-22', title: 'ОТДЕЛЬНО ВНЖ', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Для актуализации вида на жительство (ВНЖ) необходимо направить отдельное фото данного документа. Документ должен быть виден полностью, и все данные должны быть читаемы.' },
+  { id: 'nr-23', title: 'ОТДЕЛЬНО РВП', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Для актуализации данных разрешения на временное проживание необходимо направить отдельное фото данного документа. Документ должен быть виден полностью, и все данные должны быть читаемы.' },
+  { id: 'nr-24', title: 'ОТДЕЛЬНО РЕГИСТРАЦИЯ', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Для актуализации регистрации по месту пребывания необходимо направить отдельное фото данного документа. Документ должен быть виден полностью, и все данные должны быть читаемы.' },
+  { id: 'nr-25', title: 'СКАНЫ ПРИКРЕПЛЕНЫ И ОБНОВЛЕНЫ', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Документы успешно прикреплены и заполнены в Вашей анкете, теперь Вы можете продолжить оформление заявки на заём.' },
+  { id: 'nr-26', title: 'РЕГИСТРАЦИЯ НЕРЕЗЫ', color: '', tag: '', body: '[~robot1c] Уважаемый клиент, если Вы не являетесь гражданином Российской Федерации, то пройти регистрацию Вы можете по ссылке: https://ykky.ru/client/registration' },
+];
+
+function renderFlagSvg(country) {
+  if (country === 'kg') {
+    return (
+      <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Кыргызстан">
+        <rect width="24" height="16" fill="#E8112D" />
+        <circle cx="12" cy="8" r="3.4" fill="#FFEF00" />
+        <circle cx="12" cy="8" r="2.1" fill="#E8112D" />
+        <path d="M10.4 7.2 Q12 8.8 13.6 7.2 M10.4 8.8 Q12 7.2 13.6 8.8" stroke="#FFEF00" strokeWidth="0.55" fill="none" />
+      </svg>
+    );
+  }
+  if (country === 'uz') {
+    return (
+      <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Узбекистан">
+        <rect width="24" height="5" y="0" fill="#0099B5" />
+        <rect width="24" height="0.7" y="5" fill="#CE1126" />
+        <rect width="24" height="4.6" y="5.7" fill="#FFFFFF" />
+        <rect width="24" height="0.7" y="10.3" fill="#CE1126" />
+        <rect width="24" height="5" y="11" fill="#1EB53A" />
+        <circle cx="4.2" cy="2.5" r="1.4" fill="#FFFFFF" />
+        <circle cx="4.7" cy="2.5" r="1.15" fill="#0099B5" />
+      </svg>
+    );
+  }
+  if (country === 'tj') {
+    return (
+      <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Таджикистан">
+        <rect width="24" height="4.5" y="0" fill="#CC0000" />
+        <rect width="24" height="7" y="4.5" fill="#FFFFFF" />
+        <rect width="24" height="4.5" y="11.5" fill="#006600" />
+        <path d="M9.6 8.8 Q12 7.2 14.4 8.8" stroke="#F8C300" strokeWidth="0.8" fill="none" />
+        <circle cx="12" cy="7.2" r="0.7" fill="#F8C300" />
+      </svg>
+    );
+  }
+  if (country === 'kz') {
+    return (
+      <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Казахстан">
+        <rect width="24" height="16" fill="#00AFCA" />
+        <rect width="2.2" height="16" x="0" y="0" fill="#FEC50C" />
+        <circle cx="13" cy="8" r="2.8" fill="#FEC50C" />
+      </svg>
+    );
+  }
+  if (country === 'az') {
+    return (
+      <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Азербайджан">
+        <rect width="24" height="5.33" y="0" fill="#00B5E2" />
+        <rect width="24" height="5.34" y="5.33" fill="#EF3340" />
+        <rect width="24" height="5.33" y="10.67" fill="#509E2F" />
+        <circle cx="11.5" cy="8" r="1.8" fill="#FFFFFF" />
+        <circle cx="12.1" cy="8" r="1.45" fill="#EF3340" />
+        <circle cx="13.7" cy="8" r="0.55" fill="#FFFFFF" />
+      </svg>
+    );
+  }
+  return null;
+}
+
+const FLAG_EMOJI_MAP = {
+  '🇰🇬': 'kg',
+  '🇺🇿': 'uz',
+  '🇹🇯': 'tj',
+  '🇰🇿': 'kz',
+  '🇦🇿': 'az',
+  '🇦🇲': 'am',
+  '🇧🇾': 'by',
+  '🇷🇺': 'ru',
+};
+
+function renderTagWithFlag(tagName) {
+  const str = String(tagName || '');
+
+  const parts = str.split(/(🇰🇬|🇺🇿|🇹🇯|🇰🇿|🇦🇿|🇦🇲|🇧🇾|🇷🇺)/g);
+  if (parts.length === 1) return str;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {parts.map((part, idx) => {
+        const code = FLAG_EMOJI_MAP[part];
+        if (code) {
+          return <React.Fragment key={idx}>{renderFlagSvg(code)}</React.Fragment>;
+        }
+        return part ? <span key={idx}>{part}</span> : null;
+      })}
+    </span>
+  );
+}
+
+const DEFAULT_HEADER_INFO = 'Здесь вы можете разместить важную памятку или регламент работы с шаблонами для сотрудников.';
+
+const DEFAULT_CANCEL_REASONS = [
+  { id: 'p-1', category: 'passport', text: 'Андерр. Отмена. (Нет селфи)', tag: '' },
+  { id: 'p-2', category: 'passport', text: 'Андерр. Отмена. (Нет фото паспорта)', tag: '' },
+  { id: 'p-3', category: 'passport', text: 'Андерр. Отмена. (Нет фото паспорта и селфи)', tag: '' },
+  { id: 'p-4', category: 'passport', text: 'Андерр. Отмена. (Нет лицевой стороны ID- карты / Нет оборотной стороны ID- карты)', tag: '' },
+  { id: 'p-5', category: 'passport', text: 'Андерр. Отмена. Паспорт недействителен - необходим новый паспорт', tag: '' },
+  { id: 'p-6', category: 'passport', text: 'Андерр. Отмена. (Селфи/паспорт размыты/плохого качества, нужно новое фото)', tag: '' },
+  { id: 'p-7', category: 'passport', text: 'Андерр. Отмена. ID-карта у граждан Узбекистана не принимаем. Нужно добавить фото паспорта', tag: '' },
+  { id: 'p-8', category: 'passport', text: 'Андерр. Отмена. Скорректировали ПД (копируем старые данные)', tag: '' },
+  { id: 'p-9', category: 'passport', text: 'Андерр. Отмена. Скрины/сканы не подходят Необходимо прикрепить фото документов', tag: '' },
+  { id: 'p-10', category: 'passport', text: 'Андерр. Отмена. Лишний символ в графе id карта в ПО - запросить паспорт.', tag: '' },
+  { id: 'p-11', category: 'passport', text: 'Андерр. Отказ. Лишний символ в графе id/паспорт в ПО - документа нет.', tag: '' },
+  { id: 'p-12', category: 'passport', text: 'Андерр. Отмена. Не меняется тип основного документа в ПО', tag: '' },
+  { id: 'a-1', category: 'additional', text: 'Андерр. Отмена. Номер принятия в ВНЖ не сохраняется в ПО необходимо запросить МК', tag: '' },
+  { id: 'a-2', category: 'additional', text: 'Андерр. Отмена. Необходим документ из посольства/консульства о замене паспорта', tag: '' },
+  { id: 'a-3', category: 'additional', text: 'Андерр. Отмена. (Нет фото Миграционной карты)', tag: '' },
+  { id: 'a-4', category: 'additional', text: 'Андерр. Отмена. В МК серия/номер длинные - необходимо запросить РПВ/ВНЖ', tag: '' },
+  { id: 'a-5', category: 'additional', text: 'Андерр. Отмена. Нет селфи и миграционной карты', tag: '' },
+  { id: 'a-6', category: 'additional', text: 'Андерр. Отмена. Необходимо приложить фото документа по которому выдана МК', tag: '' },
+  { id: 'a-7', category: 'additional', text: 'Андерр. Отмена. Необходимо добавить дополнительный документ Нотариально заверенный перевод/регистрацию/РВП/ВНЖ/ПАТЕНТ (Кроме Кыргызов и Казахов)', tag: '' },
+  { id: 'a-8', category: 'additional', text: 'Андерр. Отмена. (МК/РВП/ВНЖ размыты/плохого качества, нужно новое фото)', tag: '' },
+  { id: 'a-9', category: 'additional', text: 'Андерр. Отмена. МК на латинице - необходимо запросить что-то из этого: РПВ / ВНЖ / Нотариально заверенный перевод / Уведомление о прибытии / Трудовой патент ((лицевая, оборотная) - кроме Кыргызстана и Казахстана)', tag: '' },
+  { id: 'a-10', category: 'additional', text: 'Андерр. Отмена. В МК серия/номер не сохраняются - необходимо запросить РПВ/ВНЖ', tag: '' },
+  { id: 'a-11', category: 'additional', text: 'Андерр. Отмена. Граждан Узбекистана с паспортом зеленого цвета, заявки одобряем только в случае, если дополнительно предоставлен документ ВНЖ (Нужен ВНЖ)', tag: '' },
+  { id: 'a-12', category: 'additional', text: 'Андер. ФИО в МК на нац.языке: Необходимо добавить дополнительный документ (один из): Нотариально заверенный перевод / регистрация / РВП / ВНЖ / Патент (патента у Кыргызов и Казахов нет)', tag: '' },
+  { id: 'a-13', category: 'additional', text: 'Андерр. Отмена. Отказ по сверке РАМ / Отказ по СБП. Необходимо добавить дополнительный документ (один из): Нотариально заверенный перевод / регистрация / РВП / ВНЖ / Патент (патента у Кыргызов и Казахов нет)', tag: '' },
+  { id: 'a-14', category: 'additional', text: 'Андерр. Отмена. Серия и/или номер МК исправлены ручкой, написаны от руки с исправлениями - необходимо запросить дубликат МК/Оборотную сторону МК (если печать есть на лицевой стороне дубликата, можно не запрашивать оборотную)/ РВП / ВНЖ', tag: '' },
+];
+
+function normalizeSelfie(text) {
+  if (typeof text !== 'string') return text;
+  return text
+    .replace(/СЭЛФИ/g, 'СЕЛФИ')
+    .replace(/Сэлфи/g, 'Селфи')
+    .replace(/сэлфи/g, 'селфи');
+}
+
+function getSavedTheme() {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+function App({ data, updateItem, deleteItem, insertItem, followLink }) {
+  const [isDark, setIsDark] = useState(() => getSavedTheme());
+
+  const THEME = isDark ? DARK_THEME : LIGHT_THEME;
+
+  const handleThemeChange = (nextDark) => {
+    setIsDark(nextDark);
+  };
+
+  const [activeTab, setActiveTab] = useState('templates');
+  const [showInfoPopover, setShowInfoPopover] = useState(false);
+  const infoCloseTimerRef = useRef(null);
+  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
+  const [infoDraftText, setInfoDraftText] = useState('');
+
+  const [cancelToastVisible, setCancelToastVisible] = useState(false);
+  const [cancelSearchQuery, setCancelSearchQuery] = useState('');
+  const [cancelSelectedTag, setCancelSelectedTag] = useState('ALL');
+  const [cancelCopiedId, setCancelCopiedId] = useState(null);
+  const [cancelModalItem, setCancelModalItem] = useState(null);
+  const [cancelModalCategory, setCancelModalCategory] = useState('passport');
+  const [cancelModalText, setCancelModalText] = useState('');
+  const [cancelModalTag, setCancelModalTag] = useState('');
+  const [isCancelAddMode, setIsCancelAddMode] = useState(false);
+  const [cancelDeletingItem, setCancelDeletingItem] = useState(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTag, setSelectedTag] = useState('ALL');
+  const [copiedId, setCopiedId] = useState(null);
+  const [expandedIds, setExpandedIds] = useState({});
+  const [copyFallbackText, setCopyFallbackText] = useState(null);
+
+  const [editingItem, setEditingItem] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editBody, setEditBody] = useState('');
+  const [editTag, setEditTag] = useState('');
+  const [editColor, setEditColor] = useState('');
+
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [addTitle, setAddTitle] = useState('');
+  const [addBody, setAddBody] = useState('');
+  const [addTag, setAddTag] = useState('');
+  const [addColor, setAddColor] = useState('');
+  const [addIsNew, setAddIsNew] = useState(true);
+
+  const [deletingItem, setDeletingItem] = useState(null);
+  const fallbackRef = useRef(null);
+
+  const [nonresSearchQuery, setNonresSearchQuery] = useState('');
+  const [nonresSelectedTag, setNonresSelectedTag] = useState('ALL');
+  const [nonresEditingItem, setNonresEditingItem] = useState(null);
+  const [nonresEditTitle, setNonresEditTitle] = useState('');
+  const [nonresEditBody, setNonresEditBody] = useState('');
+  const [nonresEditTag, setNonresEditTag] = useState('');
+  const [nonresEditColor, setNonresEditColor] = useState('');
+  const [nonresEditIsNew, setNonresEditIsNew] = useState(false);
+  const [isNonresAddOpen, setIsNonresAddOpen] = useState(false);
+  const [nonresAddTitle, setNonresAddTitle] = useState('');
+  const [nonresAddBody, setNonresAddBody] = useState('');
+  const [nonresAddTag, setNonresAddTag] = useState('');
+  const [nonresAddColor, setNonresAddColor] = useState('');
+  const [nonresAddIsNew, setNonresAddIsNew] = useState(true);
+  const [nonresDeletingItem, setNonresDeletingItem] = useState(null);
+
+  useEffect(() => {
+    setCancelToastVisible(true);
+    const timer = setTimeout(() => {
+      setCancelToastVisible(false);
+    }, 5500);
+    return () => clearTimeout(timer);
+  }, [activeTab]);
+
+  const sheetRange = data && data[0] ? data[0] : null;
+  const rows = sheetRange && Array.isArray(sheetRange.data) ? sheetRange.data : [];
+
+  const canEdit = typeof updateItem === 'function';
+  const canInsert = typeof insertItem === 'function';
+  const canDelete = typeof deleteItem === 'function';
+
+  const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
+  const [isCompactMode, setIsCompactMode] = useState(false);
+  const [favoriteIds, setFavoriteIds] = useState([]);
+  const [usageCounts, setUsageCounts] = useState({});
+  const [isSortMode, setIsSortMode] = useState(false);
+  const [isBulkMode, setIsBulkMode] = useState(false);
+  const [selectedBulkIds, setSelectedBulkIds] = useState([]);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
+  const [bulkColorAction, setBulkColorAction] = useState('keep');
+  const [bulkTagAction, setBulkTagAction] = useState('keep');
+  const [bulkTagValue, setBulkTagValue] = useState('');
+  const [draggedItemId, setDraggedItemId] = useState(null);
+  const [dragOverItemId, setDragOverItemId] = useState(null);
+
+  useEffect(() => {
+    if (!isAdminUnlocked) {
+      setIsBulkMode(false);
+    }
+  }, [isAdminUnlocked]);
+
+  useEffect(() => {
+    setIsBulkMode(false);
+    setSelectedBulkIds([]);
+    setIsBulkModalOpen(false);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!isBulkMode) {
+      setSelectedBulkIds([]);
+    }
+  }, [isBulkMode]);
+
+  useEffect(() => {
+    let keyBuffer = [];
+    const target = ['KeyA', 'KeyD', 'KeyM', 'KeyI', 'KeyN'];
+    const handleKeyDown = (e) => {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      keyBuffer = [...keyBuffer, e.code].slice(-5);
+      if (keyBuffer.length === 5 && keyBuffer.every((code, idx) => code === target[idx])) {
+        if (canEdit) {
+          setIsAdminUnlocked((prev) => {
+            if (prev) {
+              setIsSortMode(false);
+              setIsBulkMode(false);
+            }
+            return !prev;
+          });
+        }
+        keyBuffer = [];
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canEdit]);
+
+  const {
+    items,
+    blocks,
+    metaMap,
+    metaRowIndex,
+    headerInfoText,
+    infoRowIndex,
+    tagColorsMap,
+    tagColorsRowIndex,
+    cancelReasons,
+    cancelRowIndex,
+    nonresTemplates,
+    nonresRowIndex,
+  } = useMemo(() => {
+    const parsed = [];
+    const blockList = [];
+    let foundMetaMap = {};
+    let foundMetaRowIndex = null;
+    let foundHeaderInfo = DEFAULT_HEADER_INFO;
+    let foundInfoRowIndex = null;
+    let foundTagColorsMap = {};
+    let foundTagColorsRowIndex = null;
+    let foundCancelReasons = DEFAULT_CANCEL_REASONS;
+    let foundCancelRowIndex = null;
+    let foundNonresTemplates = DEFAULT_NONRES_TEMPLATES.map((t) => ({
+      ...t,
+      title: normalizeSelfie(t.title),
+      body: normalizeSelfie(t.body),
+      newCreatedAt: null,
+      isNew: false,
+    }));
+    let foundNonresRowIndex = null;
+
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r || !Array.isArray(r.row) || typeof r.row[0] !== 'string') continue;
+      const cell = r.row[0];
+      if (cell.startsWith(META_PREFIX)) {
+        foundMetaRowIndex = r.index_;
+        try {
+          foundMetaMap = JSON.parse(cell.slice(META_PREFIX.length)) || {};
+        } catch {
+          foundMetaMap = {};
+        }
+      } else if (cell.startsWith(INFO_PREFIX)) {
+        foundInfoRowIndex = r.index_;
+        const rawInfo = cell.slice(INFO_PREFIX.length);
+        if (rawInfo.trim()) foundHeaderInfo = rawInfo;
+      } else if (cell.startsWith(TAG_COLORS_PREFIX)) {
+        foundTagColorsRowIndex = r.index_;
+        try {
+          foundTagColorsMap = JSON.parse(cell.slice(TAG_COLORS_PREFIX.length)) || {};
+        } catch {
+          foundTagColorsMap = {};
+        }
+      } else if (cell.startsWith(CANCEL_PREFIX)) {
+        foundCancelRowIndex = r.index_;
+        try {
+          const parsedCancel = JSON.parse(cell.slice(CANCEL_PREFIX.length));
+          if (Array.isArray(parsedCancel)) {
+            foundCancelReasons = parsedCancel;
+          }
+        } catch {
+          foundCancelReasons = DEFAULT_CANCEL_REASONS;
+        }
+      } else if (cell.startsWith(NONRES_PREFIX)) {
+        foundNonresRowIndex = r.index_;
+        try {
+          const parsedNonres = JSON.parse(cell.slice(NONRES_PREFIX.length));
+          if (Array.isArray(parsedNonres)) {
+            foundNonresTemplates = parsedNonres.map((t) => {
+              const newCreatedAt = typeof t.newCreatedAt === 'number' ? t.newCreatedAt : null;
+              const isNew = newCreatedAt !== null && Date.now() - newCreatedAt < NEW_BADGE_DURATION_MS;
+              return {
+                ...t,
+                title: normalizeSelfie(t.title || ''),
+                body: normalizeSelfie(t.body || ''),
+                tag: typeof t.tag === 'string' ? t.tag : '',
+                color: typeof t.color === 'string' ? t.color : '',
+                newCreatedAt,
+                isNew,
+              };
+            });
+          }
+        } catch {
+          // keep default
+        }
+      }
+    }
+
+    const countNonEmptyCells = (rowArr) =>
+      rowArr.filter((cell) => typeof cell === 'string' && cell.trim().length > 0).length;
+
+    for (let i = 0; i < rows.length - 1; i++) {
+      const headerRowObj = rows[i];
+      const bodyRowObj = rows[i + 1];
+      if (!headerRowObj || !bodyRowObj) continue;
+
+      const hRow = Array.isArray(headerRowObj.row) ? headerRowObj.row : [];
+      const bRow = Array.isArray(bodyRowObj.row) ? bodyRowObj.row : [];
+
+      if (
+        typeof hRow[0] === 'string' &&
+        (hRow[0].startsWith(META_PREFIX) ||
+          hRow[0].startsWith(INFO_PREFIX) ||
+          hRow[0].startsWith(TAG_COLORS_PREFIX) ||
+          hRow[0].startsWith(CANCEL_PREFIX) ||
+          hRow[0].startsWith(NONRES_PREFIX))
+      ) {
+        continue;
+      }
+
+      const headerCount = countNonEmptyCells(hRow);
+      const bodyCount = countNonEmptyCells(bRow);
+
+      // Пропуск строк-подзаголовков разделов (1–2 заполненные ячейки, а в следующей строке больше заголовков)
+      if (headerCount >= 1 && headerCount <= 2 && bodyCount > headerCount) {
+        continue;
+      }
+
+      if (headerCount > 0 && bodyCount > 0) {
+        const blockId = `block-${headerRowObj.index_}`;
+        const blockLabel = `Блок ${blockList.length + 1}`;
+        let blockCount = 0;
+
+        for (let col = 0; col < hRow.length; col++) {
+          const rawTitle = hRow[col];
+          const rawBody = bRow[col];
+          if (typeof rawTitle === 'string' && rawTitle.trim() && typeof rawBody === 'string' && rawBody.trim()) {
+            const cleanTitle = rawTitle.trim();
+            const isPinned = cleanTitle.includes('📌');
+            const itemId = `${headerRowObj.index_}-${col}`;
+            const itemMeta = foundMetaMap[itemId] || {};
+            const newCreatedAt = typeof itemMeta.newCreatedAt === 'number' ? itemMeta.newCreatedAt : null;
+            const isNew = newCreatedAt !== null && Date.now() - newCreatedAt < NEW_BADGE_DURATION_MS;
+
+            parsed.push({
+              id: itemId,
+              headerRowIndex: headerRowObj.index_,
+              bodyRowIndex: bodyRowObj.index_,
+              colIndex: col,
+              blockId,
+              blockLabel,
+              title: normalizeSelfie(cleanTitle),
+              body: normalizeSelfie(rawBody.trim()),
+              isPinned,
+              tag: typeof itemMeta.tag === 'string' ? itemMeta.tag : '',
+              color: typeof itemMeta.color === 'string' ? itemMeta.color : '',
+              newCreatedAt,
+              isNew,
+            });
+            blockCount++;
+          }
+        }
+
+        if (blockCount > 0) {
+          blockList.push({ id: blockId, label: blockLabel, count: blockCount });
+          i++;
+        }
+      }
+    }
+
+    return {
+      items: parsed,
+      blocks: blockList,
+      metaMap: foundMetaMap,
+      metaRowIndex: foundMetaRowIndex,
+      headerInfoText: foundHeaderInfo,
+      infoRowIndex: foundInfoRowIndex,
+      tagColorsMap: foundTagColorsMap,
+      tagColorsRowIndex: foundTagColorsRowIndex,
+      cancelReasons: foundCancelReasons,
+      cancelRowIndex: foundCancelRowIndex,
+      nonresTemplates: foundNonresTemplates,
+      nonresRowIndex: foundNonresRowIndex,
+    };
+  }, [rows]);
+
+  const availableTags = useMemo(() => {
+    const counts = new Map();
+    items.forEach((item) => {
+      if (!item.tag) return;
+      const tags = item.tag
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      tags.forEach((t) => {
+        counts.set(t, (counts.get(t) || 0) + 1);
+      });
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+  }, [items]);
+
+  const favoriteTemplateCount = useMemo(() => {
+    const favSet = new Set(favoriteIds);
+    return items.filter((item) => favSet.has(item.id)).length;
+  }, [items, favoriteIds]);
+
+  useEffect(() => {
+    if (selectedTag === '__FAVORITES__' && favoriteTemplateCount === 0) {
+      setSelectedTag('ALL');
+    }
+  }, [selectedTag, favoriteTemplateCount]);
+
+  const frequentTemplateIds = useMemo(() => {
+    const favSet = new Set(favoriteIds);
+    return items
+      .filter((item) => !item.isNew && !favSet.has(item.id) && (usageCounts[item.id] || 0) >= 2)
+      .sort((a, b) => (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0))
+      .slice(0, 7)
+      .map((item) => item.id);
+  }, [items, favoriteIds, usageCounts]);
+
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const favSet = new Set(favoriteIds);
+    const freqSet = new Set(frequentTemplateIds);
+
+    const matched = items.filter((item) => {
+      if (selectedTag === '__FAVORITES__') {
+        if (!favSet.has(item.id)) return false;
+      } else if (selectedTag !== 'ALL') {
+        const itemTags = item.tag ? item.tag.split(',').map((t) => t.trim()).filter(Boolean) : [];
+        if (!itemTags.includes(selectedTag)) return false;
+      }
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.body.toLowerCase().includes(q) ||
+        (item.tag && item.tag.toLowerCase().includes(q))
+      );
+    });
+
+    const savedOrder = Array.isArray(metaMap.__order) ? metaMap.__order : null;
+    const orderIndexMap = savedOrder
+      ? new Map(savedOrder.map((id, idx) => [id, idx]))
+      : null;
+
+    const usePrioritySort = selectedTag === 'ALL' && !q;
+
+    return matched.sort((a, b) => {
+      if (a.isNew && b.isNew) {
+        return (b.newCreatedAt || 0) - (a.newCreatedAt || 0);
+      }
+      if (a.isNew) return -1;
+      if (b.isNew) return 1;
+
+      if (usePrioritySort) {
+        const aFav = favSet.has(a.id);
+        const bFav = favSet.has(b.id);
+        if (aFav !== bFav) return aFav ? -1 : 1;
+
+        const aFreq = freqSet.has(a.id);
+        const bFreq = freqSet.has(b.id);
+        if (aFreq !== bFreq) return aFreq ? -1 : 1;
+        if (aFreq && bFreq) {
+          const diff = (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0);
+          if (diff !== 0) return diff;
+        }
+      }
+
+      if (orderIndexMap) {
+        const idxA = orderIndexMap.has(a.id) ? orderIndexMap.get(a.id) : Number.MAX_SAFE_INTEGER;
+        const idxB = orderIndexMap.has(b.id) ? orderIndexMap.get(b.id) : Number.MAX_SAFE_INTEGER;
+        if (idxA !== idxB) return idxA - idxB;
+      }
+      return 0;
+    });
+  }, [items, searchQuery, selectedTag, metaMap, favoriteIds, frequentTemplateIds, usageCounts]);
+
+  const gridCols = [6, 7, 8].includes(Number(metaMap.__gridCols)) ? Number(metaMap.__gridCols) : 6;
+
+  const handleChangeGridCols = (cols) => {
+    if (![6, 7, 8].includes(cols) || !sheetRange) return;
+    const nextMetaMap = { ...metaMap, __gridCols: cols };
+    const serializedMeta = META_PREFIX + JSON.stringify(nextMetaMap);
+    if (metaRowIndex !== null && updateItem) {
+      updateItem(sheetRange.index_, metaRowIndex, [serializedMeta]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [serializedMeta]);
+    }
+  };
+
+  const handleDropTemplate = (targetId) => {
+    if (!draggedItemId || draggedItemId === targetId || !sheetRange) return;
+    const savedOrder = Array.isArray(metaMap.__order) ? metaMap.__order : items.map((it) => it.id);
+    const currentOrder = [...savedOrder];
+    items.forEach((it) => {
+      if (!currentOrder.includes(it.id)) currentOrder.push(it.id);
+    });
+    const fromIdx = currentOrder.indexOf(draggedItemId);
+    const toIdx = currentOrder.indexOf(targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const nextOrder = [...currentOrder];
+    const temp = nextOrder[fromIdx];
+    nextOrder[fromIdx] = nextOrder[toIdx];
+    nextOrder[toIdx] = temp;
+
+    const nextMetaMap = { ...metaMap, __order: nextOrder };
+    const serializedMeta = META_PREFIX + JSON.stringify(nextMetaMap);
+    if (metaRowIndex !== null && updateItem) {
+      updateItem(sheetRange.index_, metaRowIndex, [serializedMeta]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [serializedMeta]);
+    }
+    setDraggedItemId(null);
+    setDragOverItemId(null);
+  };
+
+  const handleDropNonres = (targetId) => {
+    if (!draggedItemId || draggedItemId === targetId) return;
+    const fromIdx = nonresTemplates.findIndex((t) => t.id === draggedItemId);
+    const toIdx = nonresTemplates.findIndex((t) => t.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const nextList = [...nonresTemplates];
+    const temp = nextList[fromIdx];
+    nextList[fromIdx] = nextList[toIdx];
+    nextList[toIdx] = temp;
+    persistNonresTemplates(nextList);
+    setDraggedItemId(null);
+    setDragOverItemId(null);
+  };
+
+  const handleDropCancel = (targetId, category) => {
+    if (!draggedItemId || draggedItemId === targetId) return;
+    const fromIdx = cancelReasons.findIndex((r) => r.id === draggedItemId);
+    const toIdx = cancelReasons.findIndex((r) => r.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    if (cancelReasons[fromIdx].category !== category || cancelReasons[toIdx].category !== category) return;
+    const nextList = [...cancelReasons];
+    const temp = nextList[fromIdx];
+    nextList[fromIdx] = nextList[toIdx];
+    nextList[toIdx] = temp;
+    persistCancelReasons(nextList);
+    setDraggedItemId(null);
+    setDragOverItemId(null);
+  };
+
+  const toggleExpand = (id) => {
+    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleFavorite = (id) => {
+    setFavoriteIds((prev) => {
+      const exists = prev.includes(id);
+      return exists ? prev.filter((item) => item !== id) : [...prev, id];
+    });
+  };
+
+  const formatTextForCopy = (text) => {
+    return text;
+  };
+
+  const handleCopy = (item) => {
+    const textToCopy = formatTextForCopy(item.body);
+    let copied = false;
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = textToCopy;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+    } catch {
+      copied = false;
+    }
+
+    if (copied) {
+      setUsageCounts((prev) => ({
+        ...prev,
+        [item.id]: (prev[item.id] || 0) + 1,
+      }));
+      setCopiedId(item.id);
+      setTimeout(() => {
+        setCopiedId((prev) => (prev === item.id ? null : prev));
+      }, 1800);
+    } else {
+      setCopyFallbackText(textToCopy);
+      setTimeout(() => {
+        if (fallbackRef.current) {
+          fallbackRef.current.focus();
+          fallbackRef.current.select();
+        }
+      }, 50);
+    }
+  };
+
+  const openEdit = (item) => {
+    setEditingItem(item);
+    setEditTitle(item.title);
+    setEditBody(item.body);
+    setEditTag(item.tag || '');
+    setEditColor(item.color || '');
+  };
+
+  const handleSaveEdit = (e) => {
+    e.preventDefault();
+    if (!editingItem || !updateItem || !sheetRange) return;
+
+    const headerUpdate = [];
+    headerUpdate[editingItem.colIndex] = editTitle.trim();
+    updateItem(sheetRange.index_, editingItem.headerRowIndex, headerUpdate);
+
+    const bodyUpdate = [];
+    bodyUpdate[editingItem.colIndex] = editBody.trim();
+    updateItem(sheetRange.index_, editingItem.bodyRowIndex, bodyUpdate);
+
+    const nextMetaMap = { ...metaMap };
+    const cleanTag = editTag.trim();
+    const existingNewCreatedAt = editingItem.isNew ? editingItem.newCreatedAt : null;
+
+    if (cleanTag || editColor || existingNewCreatedAt) {
+      const updatedMeta = { tag: cleanTag, color: editColor };
+      if (existingNewCreatedAt) {
+        updatedMeta.newCreatedAt = existingNewCreatedAt;
+      }
+      nextMetaMap[editingItem.id] = updatedMeta;
+    } else {
+      delete nextMetaMap[editingItem.id];
+    }
+
+    const serializedMeta = META_PREFIX + JSON.stringify(nextMetaMap);
+    if (metaRowIndex !== null) {
+      updateItem(sheetRange.index_, metaRowIndex, [serializedMeta]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [serializedMeta]);
+    }
+
+    setEditingItem(null);
+  };
+
+  const handleCreateTemplate = (e) => {
+    e.preventDefault();
+    if (!insertItem || !sheetRange) return;
+    const titleVal = addTitle.trim();
+    const bodyVal = addBody.trim();
+    if (!titleVal || !bodyVal) return;
+
+    const nextHeaderIndex = rows.length > 0 ? rows[rows.length - 1].index_ + 1 : 0;
+    const newItemId = `${nextHeaderIndex}-0`;
+
+    insertItem(sheetRange.index_, undefined, [titleVal]);
+    insertItem(sheetRange.index_, undefined, [bodyVal]);
+
+    const cleanTag = addTag.trim();
+    if (cleanTag || addColor || addIsNew) {
+      const newMeta = { tag: cleanTag, color: addColor };
+      if (addIsNew) {
+        newMeta.newCreatedAt = Date.now();
+      }
+      const nextMetaMap = { ...metaMap, [newItemId]: newMeta };
+      const serializedMeta = META_PREFIX + JSON.stringify(nextMetaMap);
+      if (metaRowIndex !== null && updateItem) {
+        updateItem(sheetRange.index_, metaRowIndex, [serializedMeta]);
+      } else {
+        insertItem(sheetRange.index_, undefined, [serializedMeta]);
+      }
+    }
+
+    setAddTitle('');
+    setAddBody('');
+    setAddTag('');
+    setAddColor('');
+    setAddIsNew(true);
+    setIsAddOpen(false);
+  };
+
+  const handleConfirmDelete = () => {
+    if (!deletingItem || !sheetRange) return;
+
+    const siblingsInBlock = items.filter((it) => it.blockId === deletingItem.blockId);
+
+    if (siblingsInBlock.length <= 1 && deleteItem) {
+      deleteItem(sheetRange.index_, deletingItem.bodyRowIndex);
+      deleteItem(sheetRange.index_, deletingItem.headerRowIndex);
+    } else if (updateItem) {
+      const headerClear = [];
+      headerClear[deletingItem.colIndex] = '';
+      updateItem(sheetRange.index_, deletingItem.headerRowIndex, headerClear);
+
+      const bodyClear = [];
+      bodyClear[deletingItem.colIndex] = '';
+      updateItem(sheetRange.index_, deletingItem.bodyRowIndex, bodyClear);
+    }
+
+    if (editingItem && editingItem.id === deletingItem.id) {
+      setEditingItem(null);
+    }
+    setDeletingItem(null);
+  };
+
+  const handleInfoMouseEnter = () => {
+    if (infoCloseTimerRef.current) {
+      clearTimeout(infoCloseTimerRef.current);
+      infoCloseTimerRef.current = null;
+    }
+    setShowInfoPopover(true);
+  };
+
+  const handleInfoMouseLeave = () => {
+    if (infoCloseTimerRef.current) {
+      clearTimeout(infoCloseTimerRef.current);
+    }
+    infoCloseTimerRef.current = setTimeout(() => {
+      setShowInfoPopover(false);
+    }, 150);
+  };
+
+  const handleSaveHeaderInfo = (e) => {
+    e.preventDefault();
+    if (!sheetRange) return;
+    const payload = INFO_PREFIX + infoDraftText;
+    if (infoRowIndex !== null && updateItem) {
+      updateItem(sheetRange.index_, infoRowIndex, [payload]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [payload]);
+    }
+    setIsInfoModalOpen(false);
+  };
+
+  const handleSetTagColor = (tagName, colorId) => {
+    if (!sheetRange || !tagName) return;
+    const nextMap = { ...tagColorsMap };
+    if (colorId) {
+      nextMap[tagName] = colorId;
+    } else {
+      delete nextMap[tagName];
+    }
+    const payload = TAG_COLORS_PREFIX + JSON.stringify(nextMap);
+    if (tagColorsRowIndex !== null && updateItem) {
+      updateItem(sheetRange.index_, tagColorsRowIndex, [payload]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [payload]);
+    }
+  };
+
+  const cancelAvailableTags = useMemo(() => {
+    const counts = new Map();
+    cancelReasons.forEach((item) => {
+      if (!item.tag) return;
+      item.tag
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+  }, [cancelReasons]);
+
+  const filteredCancelReasons = useMemo(() => {
+    const q = cancelSearchQuery.trim().toLowerCase();
+    return cancelReasons.filter((item) => {
+      if (cancelSelectedTag !== 'ALL') {
+        const tags = item.tag ? item.tag.split(',').map((t) => t.trim()).filter(Boolean) : [];
+        if (!tags.includes(cancelSelectedTag)) return false;
+      }
+      if (!q) return true;
+      return item.text.toLowerCase().includes(q) || (item.tag && item.tag.toLowerCase().includes(q));
+    });
+  }, [cancelReasons, cancelSearchQuery, cancelSelectedTag]);
+
+  const passportCancelReasons = useMemo(
+    () => filteredCancelReasons.filter((r) => r.category === 'passport'),
+    [filteredCancelReasons]
+  );
+
+  const additionalCancelReasons = useMemo(
+    () => filteredCancelReasons.filter((r) => r.category === 'additional'),
+    [filteredCancelReasons]
+  );
+
+  const handleCopyCancel = (item) => {
+    let copied = false;
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = item.text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.left = '-9999px';
+      document.body.appendChild(textarea);
+      textarea.select();
+      copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+    } catch {
+      copied = false;
+    }
+    if (copied) {
+      setCancelCopiedId(item.id);
+      setTimeout(() => {
+        setCancelCopiedId((prev) => (prev === item.id ? null : prev));
+      }, 1800);
+    } else {
+      setCopyFallbackText(item.text);
+      setTimeout(() => {
+        if (fallbackRef.current) {
+          fallbackRef.current.focus();
+          fallbackRef.current.select();
+        }
+      }, 50);
+    }
+  };
+
+  const persistCancelReasons = (nextList) => {
+    if (!sheetRange) return;
+    const payload = CANCEL_PREFIX + JSON.stringify(nextList);
+    if (cancelRowIndex !== null && updateItem) {
+      updateItem(sheetRange.index_, cancelRowIndex, [payload]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [payload]);
+    }
+  };
+
+  const handleSaveCancelModal = (e) => {
+    e.preventDefault();
+    const cleanText = cancelModalText.trim();
+    if (!cleanText) return;
+    const cleanTag = cancelModalTag.trim();
+
+    if (isCancelAddMode) {
+      const newItem = {
+        id: `c-${Date.now()}`,
+        category: cancelModalCategory,
+        text: cleanText,
+        tag: cleanTag,
+      };
+      persistCancelReasons([...cancelReasons, newItem]);
+    } else if (cancelModalItem) {
+      const nextList = cancelReasons.map((r) =>
+        r.id === cancelModalItem.id
+          ? { ...r, category: cancelModalCategory, text: cleanText, tag: cleanTag }
+          : r
+      );
+      persistCancelReasons(nextList);
+    }
+    setCancelModalItem(null);
+    setIsCancelAddMode(false);
+  };
+
+  const handleConfirmDeleteCancel = () => {
+    if (!cancelDeletingItem) return;
+    const nextList = cancelReasons.filter((r) => r.id !== cancelDeletingItem.id);
+    persistCancelReasons(nextList);
+    setCancelDeletingItem(null);
+    setCancelModalItem(null);
+  };
+
+  const nonresAvailableTags = useMemo(() => {
+    const counts = new Map();
+    nonresTemplates.forEach((item) => {
+      if (!item.tag) return;
+      item.tag
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+  }, [nonresTemplates]);
+
+  const favoriteNonresCount = useMemo(() => {
+    const favSet = new Set(favoriteIds);
+    return nonresTemplates.filter((item) => favSet.has(item.id)).length;
+  }, [nonresTemplates, favoriteIds]);
+
+  useEffect(() => {
+    if (nonresSelectedTag === '__FAVORITES__' && favoriteNonresCount === 0) {
+      setNonresSelectedTag('ALL');
+    }
+  }, [nonresSelectedTag, favoriteNonresCount]);
+
+  const frequentNonresIds = useMemo(() => {
+    const favSet = new Set(favoriteIds);
+    return nonresTemplates
+      .filter((item) => !item.isNew && !favSet.has(item.id) && (usageCounts[item.id] || 0) >= 2)
+      .sort((a, b) => (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0))
+      .slice(0, 7)
+      .map((item) => item.id);
+  }, [nonresTemplates, favoriteIds, usageCounts]);
+
+  const filteredNonresTemplates = useMemo(() => {
+    const q = nonresSearchQuery.trim().toLowerCase();
+    const favSet = new Set(favoriteIds);
+    const freqSet = new Set(frequentNonresIds);
+
+    const matched = nonresTemplates.filter((item) => {
+      if (nonresSelectedTag === '__FAVORITES__') {
+        if (!favSet.has(item.id)) return false;
+      } else if (nonresSelectedTag !== 'ALL') {
+        const itemTags = item.tag ? item.tag.split(',').map((t) => t.trim()).filter(Boolean) : [];
+        if (!itemTags.includes(nonresSelectedTag)) return false;
+      }
+      if (!q) return true;
+      return (
+        item.title.toLowerCase().includes(q) ||
+        item.body.toLowerCase().includes(q) ||
+        (item.tag && item.tag.toLowerCase().includes(q))
+      );
+    });
+
+    const usePrioritySort = nonresSelectedTag === 'ALL' && !q;
+
+    return matched.sort((a, b) => {
+      if (a.isNew && b.isNew) return (b.newCreatedAt || 0) - (a.newCreatedAt || 0);
+      if (a.isNew) return -1;
+      if (b.isNew) return 1;
+
+      if (usePrioritySort) {
+        const aFav = favSet.has(a.id);
+        const bFav = favSet.has(b.id);
+        if (aFav !== bFav) return aFav ? -1 : 1;
+
+        const aFreq = freqSet.has(a.id);
+        const bFreq = freqSet.has(b.id);
+        if (aFreq !== bFreq) return aFreq ? -1 : 1;
+        if (aFreq && bFreq) {
+          const diff = (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0);
+          if (diff !== 0) return diff;
+        }
+      }
+
+      return 0;
+    });
+  }, [nonresTemplates, nonresSearchQuery, nonresSelectedTag, favoriteIds, frequentNonresIds, usageCounts]);
+
+  const persistNonresTemplates = (nextList) => {
+    if (!sheetRange) return;
+    const sanitized = nextList.map(({ isNew, ...rest }) => rest);
+    const payload = NONRES_PREFIX + JSON.stringify(sanitized);
+    if (nonresRowIndex !== null && updateItem) {
+      updateItem(sheetRange.index_, nonresRowIndex, [payload]);
+    } else if (insertItem) {
+      insertItem(sheetRange.index_, undefined, [payload]);
+    }
+  };
+
+  const openNonresEdit = (item) => {
+    setNonresEditingItem(item);
+    setNonresEditTitle(item.title);
+    setNonresEditBody(item.body);
+    setNonresEditTag(item.tag || '');
+    setNonresEditColor(item.color || '');
+    setNonresEditIsNew(Boolean(item.isNew));
+  };
+
+  const handleSaveNonresEdit = (e) => {
+    e.preventDefault();
+    if (!nonresEditingItem) return;
+    const nextList = nonresTemplates.map((t) =>
+      t.id === nonresEditingItem.id
+        ? {
+            ...t,
+            title: nonresEditTitle.trim(),
+            body: nonresEditBody.trim(),
+            tag: nonresEditTag.trim(),
+            color: nonresEditColor,
+            newCreatedAt: nonresEditIsNew ? (t.isNew && t.newCreatedAt ? t.newCreatedAt : Date.now()) : null,
+          }
+        : t
+    );
+    persistNonresTemplates(nextList);
+    setNonresEditingItem(null);
+  };
+
+  const handleCreateNonresTemplate = (e) => {
+    e.preventDefault();
+    const titleVal = nonresAddTitle.trim();
+    const bodyVal = nonresAddBody.trim();
+    if (!titleVal || !bodyVal) return;
+    const newItem = {
+      id: `nr-${Date.now()}`,
+      title: titleVal,
+      body: bodyVal,
+      tag: nonresAddTag.trim(),
+      color: nonresAddColor,
+      ...(nonresAddIsNew ? { newCreatedAt: Date.now() } : {}),
+    };
+    persistNonresTemplates([...nonresTemplates, newItem]);
+    setNonresAddTitle('');
+    setNonresAddBody('');
+    setNonresAddTag('');
+    setNonresAddColor('');
+    setNonresAddIsNew(true);
+    setIsNonresAddOpen(false);
+  };
+
+  const handleConfirmDeleteNonres = () => {
+    if (!nonresDeletingItem) return;
+    const nextList = nonresTemplates.filter((t) => t.id !== nonresDeletingItem.id);
+    persistNonresTemplates(nextList);
+    if (nonresEditingItem && nonresEditingItem.id === nonresDeletingItem.id) {
+      setNonresEditingItem(null);
+    }
+    setNonresDeletingItem(null);
+  };
+
+  const toggleBulkSelect = (id) => {
+    setSelectedBulkIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleBulkSelectAll = () => {
+    if (activeTab === 'templates') {
+      setSelectedBulkIds(filteredItems.map((it) => it.id));
+    } else if (activeTab === 'nonresidents') {
+      setSelectedBulkIds(filteredNonresTemplates.map((it) => it.id));
+    }
+  };
+
+  const handleApplyBulkEdit = (e) => {
+    e.preventDefault();
+    if (selectedBulkIds.length === 0) return;
+
+    const parsedInputTags = bulkTagValue
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    if (activeTab === 'templates' && sheetRange) {
+      const nextMetaMap = { ...metaMap };
+      selectedBulkIds.forEach((id) => {
+        const existingMeta = nextMetaMap[id] || {};
+        const nextMeta = { ...existingMeta };
+
+        if (bulkColorAction === 'none') {
+          nextMeta.color = '';
+        } else if (bulkColorAction !== 'keep') {
+          nextMeta.color = bulkColorAction;
+        }
+
+        if (bulkTagAction === 'clear') {
+          nextMeta.tag = '';
+        } else if (bulkTagAction === 'replace') {
+          nextMeta.tag = parsedInputTags.join(', ');
+        } else if (bulkTagAction === 'add') {
+          const currentTags = typeof existingMeta.tag === 'string'
+            ? existingMeta.tag.split(',').map((t) => t.trim()).filter(Boolean)
+            : [];
+          const merged = Array.from(new Set([...currentTags, ...parsedInputTags]));
+          nextMeta.tag = merged.join(', ');
+        }
+
+        nextMetaMap[id] = nextMeta;
+      });
+
+      const serializedMeta = META_PREFIX + JSON.stringify(nextMetaMap);
+      if (metaRowIndex !== null && updateItem) {
+        updateItem(sheetRange.index_, metaRowIndex, [serializedMeta]);
+      } else if (insertItem) {
+        insertItem(sheetRange.index_, undefined, [serializedMeta]);
+      }
+    } else if (activeTab === 'nonresidents') {
+      const selectedSet = new Set(selectedBulkIds);
+      const nextList = nonresTemplates.map((t) => {
+        if (!selectedSet.has(t.id)) return t;
+        let nextColor = t.color || '';
+        if (bulkColorAction === 'none') {
+          nextColor = '';
+        } else if (bulkColorAction !== 'keep') {
+          nextColor = bulkColorAction;
+        }
+
+        let nextTag = t.tag || '';
+        if (bulkTagAction === 'clear') {
+          nextTag = '';
+        } else if (bulkTagAction === 'replace') {
+          nextTag = parsedInputTags.join(', ');
+        } else if (bulkTagAction === 'add') {
+          const currentTags = nextTag.split(',').map((item) => item.trim()).filter(Boolean);
+          const merged = Array.from(new Set([...currentTags, ...parsedInputTags]));
+          nextTag = merged.join(', ');
+        }
+
+        return {
+          ...t,
+          color: nextColor,
+          tag: nextTag,
+        };
+      });
+      persistNonresTemplates(nextList);
+    }
+
+    setIsBulkModalOpen(false);
+    setSelectedBulkIds([]);
+  };
+
+  const renderHighlighted = (text, query) => {
+    if (query.trim().length < 2) return text;
+    const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(${escaped})`, 'gi');
+    const parts = text.split(regex);
+    return parts.map((part, idx) =>
+      regex.test(part) ? (
+        <mark
+          key={idx}
+          data-canvas-id={`highlight-${idx}`}
+          className="rounded px-0.5 font-semibold"
+          style={{ backgroundColor: '#FEF08A', color: '#0F172A' }}
+        >
+          {part}
+        </mark>
+      ) : (
+        part
+      )
+    );
+  };
+
+  return (
+    <div
+      data-canvas-id="app-root"
+      className="min-h-screen w-full px-3 pb-3 pt-0 sm:px-6"
+      style={{
+        backgroundColor: THEME.bg,
+        color: THEME.fg,
+        fontFamily: THEME.fontBody,
+      }}
+    >
+      <div data-canvas-id="main-container" className="mx-auto w-full max-w-[1840px]">
+        <div
+          data-canvas-id="sticky-top-wrapper"
+          className="sticky top-0 z-30 pt-3 pb-1"
+          style={{ backgroundColor: THEME.bg }}
+        >
+        <header
+          data-canvas-id="header-bar"
+          className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div data-canvas-id="header-title-group" className="flex flex-wrap items-center gap-2 sm:gap-3">
+            <div
+              data-canvas-id="templates-tab-toggle"
+              className="inline-flex items-stretch rounded-xl border p-1"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)',
+              }}
+            >
+              <button
+                type="button"
+                data-canvas-id="tab-templates-btn"
+                onClick={() => setActiveTab('templates')}
+                className="inline-flex h-9 items-center justify-center rounded-lg px-3.5 text-sm font-bold transition-colors"
+                style={{
+                  backgroundColor: activeTab === 'templates' ? THEME.primary : 'transparent',
+                  color: activeTab === 'templates' ? THEME.primaryFg : THEME.fg,
+                }}
+              >
+                <span data-canvas-id="tab-templates-text">Шаблоны ответов</span>
+              </button>
+
+              <button
+                type="button"
+                data-canvas-id="tab-nonresidents-btn"
+                onClick={() => setActiveTab('nonresidents')}
+                title="Шаблоны для нерезидентов"
+                className="inline-flex h-9 items-center justify-center gap-1 rounded-lg px-2.5 transition-colors"
+                style={{
+                  backgroundColor: activeTab === 'nonresidents' ? THEME.primary : 'transparent',
+                }}
+              >
+                {renderFlagSvg('kg')}
+                {renderFlagSvg('uz')}
+                {renderFlagSvg('tj')}
+                {renderFlagSvg('kz')}
+                {renderFlagSvg('az')}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-canvas-id="tab-cancellations-btn"
+              onClick={() => setActiveTab('cancellations')}
+              className="rounded-xl border px-3.5 py-2 text-sm font-bold transition-colors"
+              style={{
+                backgroundColor: activeTab === 'cancellations' ? THEME.primary : THEME.card,
+                borderColor: activeTab === 'cancellations' ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                color: activeTab === 'cancellations' ? THEME.primaryFg : THEME.fg,
+              }}
+            >
+              <span data-canvas-id="tab-cancellations-text">Расшифровка отмен</span>
+            </button>
+
+            <span
+              data-canvas-id="header-title-brand"
+              className="text-xl font-bold tracking-[-0.02em] sm:text-2xl"
+              style={{ fontFamily: THEME.fontHeading, color: THEME.primary }}
+            >
+              ЮККИ
+            </span>
+
+            <div
+              data-canvas-id="header-info-wrapper"
+              className="relative inline-flex items-center"
+              onMouseEnter={handleInfoMouseEnter}
+              onMouseLeave={handleInfoMouseLeave}
+            >
+              <Info
+                className="h-5 w-5 cursor-pointer transition-opacity hover:opacity-80"
+                style={{ color: THEME.primary }}
+              />
+              {showInfoPopover && (
+                <div
+                  data-canvas-id="header-info-popover"
+                  className="absolute left-0 top-full z-50 mt-2 w-80 rounded-xl border p-3.5 shadow-xl sm:w-96"
+                  style={{
+                    backgroundColor: THEME.card,
+                    borderColor: THEME.primary,
+                    color: THEME.fg,
+                  }}
+                  onMouseEnter={handleInfoMouseEnter}
+                  onMouseLeave={handleInfoMouseLeave}
+                >
+                  {canEdit && isAdminUnlocked && (
+                    <button
+                      type="button"
+                      data-canvas-id="header-info-edit-btn"
+                      onClick={() => {
+                        setInfoDraftText(headerInfoText);
+                        setIsInfoModalOpen(true);
+                        setShowInfoPopover(false);
+                      }}
+                      title="Редактировать памятку"
+                      className="absolute right-2.5 top-2.5 rounded-md p-1 opacity-30 transition-opacity hover:opacity-100"
+                      style={{ color: THEME.fg }}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <p
+                    data-canvas-id="header-info-popover-text"
+                    className="whitespace-pre-line pr-5 text-xs leading-relaxed"
+                    style={{ color: THEME.fg }}
+                  >
+                    {headerInfoText}
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {cancelToastVisible && (
+            <div
+              data-canvas-id="header-copy-hint"
+              className="flex items-center justify-center rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-sm"
+              style={{
+                backgroundColor: '#1E293B',
+                borderColor: THEME.primary,
+                color: '#FFFFFF',
+              }}
+            >
+              <span data-canvas-id="header-copy-hint-text">
+                Скопировать текст можно с помощью нажатия на ячейку
+              </span>
+            </div>
+          )}
+
+          <div
+            data-canvas-id="header-controls"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {canEdit && isAdminUnlocked && (
+              <>
+                <button
+                  type="button"
+                  data-canvas-id="admin-bulk-mode-btn"
+                  onClick={() => {
+                    setIsBulkMode((prev) => {
+                      const next = !prev;
+                      if (next) setIsSortMode(false);
+                      return next;
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors"
+                  style={{
+                    backgroundColor: isBulkMode ? THEME.primary : THEME.card,
+                    borderColor: isBulkMode ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                    color: isBulkMode ? '#FFFFFF' : THEME.fg,
+                  }}
+                >
+                  <Check className="h-3.5 w-3.5" />
+                  <span data-canvas-id="admin-bulk-mode-text">Массово</span>
+                </button>
+
+                <button
+                  type="button"
+                  data-canvas-id="sort-mode-toggle-btn"
+                  onClick={() => {
+                    setIsSortMode((prev) => {
+                      const next = !prev;
+                      if (next) setIsBulkMode(false);
+                      return next;
+                    });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors"
+                  style={{
+                    backgroundColor: isSortMode ? THEME.primary : THEME.card,
+                    borderColor: isSortMode ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                    color: isSortMode ? '#FFFFFF' : THEME.fg,
+                  }}
+                >
+                  <GripVertical className="h-3.5 w-3.5" />
+                  <span data-canvas-id="sort-mode-toggle-text">
+                    {isSortMode ? 'Готово (сортировка)' : 'Режим сортировки'}
+                  </span>
+                </button>
+
+                <div
+                  data-canvas-id="admin-grid-cols-switcher"
+                  className="inline-flex items-center gap-1 rounded-xl border p-1"
+                  style={{
+                    backgroundColor: THEME.lane,
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)',
+                  }}
+                >
+                  <span
+                    data-canvas-id="admin-grid-cols-label"
+                    className="px-1.5 text-xs font-semibold"
+                    style={{ color: THEME.mutedText }}
+                  >
+                    Сетка:
+                  </span>
+                  {[6, 7, 8].map((cols) => {
+                    const active = gridCols === cols;
+                    return (
+                      <button
+                        key={cols}
+                        type="button"
+                        data-canvas-id={`admin-grid-cols-btn-${cols}`}
+                        onClick={() => handleChangeGridCols(cols)}
+                        className="rounded-lg px-2 py-1 text-xs font-bold transition-colors"
+                        style={{
+                          backgroundColor: active ? THEME.primary : 'transparent',
+                          color: active ? THEME.primaryFg : THEME.fg,
+                        }}
+                      >
+                        <span data-canvas-id={`admin-grid-cols-btn-text-${cols}`}>{cols}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            <div
+              data-canvas-id="theme-switcher"
+              className="inline-flex h-[42px] items-center rounded-xl border p-1"
+              style={{
+                backgroundColor: THEME.lane,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)',
+              }}
+            >
+              <button
+                type="button"
+                data-canvas-id="theme-light-btn"
+                onClick={() => handleThemeChange(false)}
+                title="Светлая тема"
+                className="inline-flex items-center justify-center rounded-lg p-2 transition-colors"
+                style={{
+                  backgroundColor: !isDark ? THEME.card : 'transparent',
+                  color: !isDark ? '#EAB308' : THEME.mutedText,
+                }}
+              >
+                <Sun className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                data-canvas-id="theme-dark-btn"
+                onClick={() => handleThemeChange(true)}
+                title="Тёмная тема"
+                className="inline-flex items-center justify-center rounded-lg p-2 transition-colors"
+                style={{
+                  backgroundColor: isDark ? THEME.card : 'transparent',
+                  color: isDark ? '#FDE68A' : THEME.mutedText,
+                }}
+              >
+                <Moon className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              data-canvas-id="compact-mode-toggle-btn"
+              onClick={() => setIsCompactMode((prev) => !prev)}
+              className="inline-flex h-[42px] items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: isCompactMode ? THEME.primary : THEME.card,
+                borderColor: isCompactMode ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                color: isCompactMode ? THEME.primaryFg : THEME.fg,
+              }}
+            >
+              {isCompactMode ? <LayoutGrid className="h-4 w-4 shrink-0" /> : <Rows3 className="h-4 w-4 shrink-0" />}
+              <span data-canvas-id="compact-mode-toggle-text">
+                {isCompactMode ? 'Полный вид' : 'Компактно'}
+              </span>
+            </button>
+          </div>
+        </header>
+
+        {activeTab === 'templates' && (
+        <div
+          data-canvas-id="filter-toolbar"
+          className="mb-3 flex w-full flex-col gap-3 rounded-xl border px-3.5 py-2.5 sm:min-h-[64px] sm:flex-row sm:items-center sm:justify-between"
+          style={{
+            backgroundColor: THEME.lane,
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.1)',
+          }}
+        >
+          <div data-canvas-id="search-wrapper" className="relative w-full sm:w-[245px] sm:shrink-0">
+            <Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+              style={{ color: THEME.mutedText }}
+            />
+            <input
+              type="text"
+              data-canvas-id="search-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Поиск по названию или тексту…"
+              className="w-full rounded-lg border py-2 pl-8 pr-7 text-xs outline-none transition-colors"
+              style={{
+                backgroundColor: isDark ? THEME.card : '#FFFFFF',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)',
+                color: THEME.fg,
+              }}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                data-canvas-id="search-clear-btn"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 hover:bg-black/5"
+                style={{ color: THEME.mutedText }}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div
+            data-canvas-id="tag-filter-group"
+            className="flex flex-1 flex-wrap items-center gap-1.5"
+          >
+            <button
+              type="button"
+              data-canvas-id="tag-filter-all"
+              onClick={() => setSelectedTag('ALL')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                !isDark && selectedTag !== 'ALL' ? 'shadow-2xs hover:!bg-[#F8FAFC] hover:!border-[#94A3B8]' : 'shadow-sm'
+              }`}
+              style={{
+                backgroundColor: selectedTag === 'ALL' ? THEME.primary : (isDark ? THEME.card : '#FFFFFF'),
+                borderColor: selectedTag === 'ALL' ? THEME.primary : isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1',
+                color: selectedTag === 'ALL' ? THEME.primaryFg : (isDark ? THEME.fg : '#1E293B'),
+              }}
+            >
+              <Tag className="h-3.5 w-3.5" />
+              <span data-canvas-id="tag-filter-all-text">Все</span>
+              <span
+                data-canvas-id="tag-filter-all-count"
+                className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                style={{
+                  backgroundColor: selectedTag === 'ALL' ? 'rgba(255, 255, 255, 0.2)' : isDark ? 'rgba(255, 255, 255, 0.1)' : '#F1F5F9',
+                  color: selectedTag === 'ALL' ? THEME.primaryFg : (isDark ? THEME.mutedText : '#475569'),
+                }}
+              >
+                {items.length}
+              </span>
+            </button>
+
+            {favoriteTemplateCount > 0 && (
+              <button
+                type="button"
+                data-canvas-id="tag-filter-favorites"
+                onClick={() => setSelectedTag('__FAVORITES__')}
+                className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition-colors"
+                style={{
+                  backgroundColor: selectedTag === '__FAVORITES__' ? '#F59E0B' : (isDark ? '#382D14' : '#FEF3C7'),
+                  borderColor: selectedTag === '__FAVORITES__' ? '#D97706' : (isDark ? 'rgba(245, 158, 11, 0.5)' : '#FCD34D'),
+                  color: selectedTag === '__FAVORITES__' ? '#FFFFFF' : (isDark ? '#FDE68A' : '#92400E'),
+                }}
+              >
+                <Star
+                  className="h-3.5 w-3.5"
+                  fill={selectedTag === '__FAVORITES__' ? '#FFFFFF' : '#F59E0B'}
+                  style={{ color: selectedTag === '__FAVORITES__' ? '#FFFFFF' : '#F59E0B' }}
+                />
+                <span data-canvas-id="tag-filter-favorites-text">Избранное</span>
+                <span
+                  data-canvas-id="tag-filter-favorites-count"
+                  className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                  style={{
+                    backgroundColor: selectedTag === '__FAVORITES__' ? 'rgba(255, 255, 255, 0.25)' : (isDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(217, 119, 6, 0.14)'),
+                    color: selectedTag === '__FAVORITES__' ? '#FFFFFF' : (isDark ? '#FDE68A' : '#92400E'),
+                  }}
+                >
+                  {favoriteTemplateCount}
+                </span>
+              </button>
+            )}
+
+            {availableTags.map((t) => {
+              const active = selectedTag === t.name;
+              const slug = encodeURIComponent(t.name);
+              const tagColorId = tagColorsMap[t.name];
+              const colorObj = tagColorId ? TEMPLATE_COLORS.find((c) => c.id === tagColorId) : null;
+
+              let btnBg = active ? THEME.primary : (isDark ? THEME.card : '#FFFFFF');
+              let btnBorder = active ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1');
+              let btnColor = active ? THEME.primaryFg : (isDark ? THEME.fg : '#1E293B');
+              let btnBorderWidth = '1px';
+
+              if (active && colorObj) {
+                btnBg = colorObj.dot;
+                btnColor = '#FFFFFF';
+                btnBorderWidth = '2px';
+                btnBorder = isDark ? '#FFFFFF' : '#0F172A';
+              } else if (!active && colorObj) {
+                if (isDark) {
+                  const darkStyle = getDarkTagFilterStyle(tagColorId, colorObj);
+                  btnBg = darkStyle.bg;
+                  btnBorder = darkStyle.border;
+                  btnColor = darkStyle.color;
+                } else {
+                  btnBg = colorObj.bg;
+                  btnBorder = colorObj.border;
+                  btnColor = '#0F172A';
+                }
+              }
+
+              return (
+                <button
+                  key={t.name}
+                  type="button"
+                  data-canvas-id={`tag-filter-${slug}`}
+                  onClick={() => setSelectedTag(t.name)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    !isDark && !active && !colorObj ? 'shadow-2xs hover:!bg-[#F8FAFC] hover:!border-[#94A3B8]' : 'shadow-sm'
+                  }`}
+                  style={{
+                    background: btnBg,
+                    borderColor: btnBorder,
+                    borderWidth: btnBorderWidth,
+                    color: btnColor,
+                  }}
+                >
+                  <span data-canvas-id={`tag-filter-${slug}-label`}>{renderTagWithFlag(t.name)}</span>
+                  <span
+                    data-canvas-id={`tag-filter-${slug}-count`}
+                    className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                    style={{
+                      backgroundColor: active
+                        ? colorObj
+                          ? 'rgba(255, 255, 255, 0.25)'
+                          : 'rgba(255, 255, 255, 0.2)'
+                        : isDark
+                        ? 'rgba(255, 255, 255, 0.12)'
+                        : 'rgba(15, 23, 42, 0.08)',
+                      color: active ? (colorObj ? '#FFFFFF' : THEME.primaryFg) : btnColor,
+                    }}
+                  >
+                    {t.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        )}
+        {activeTab === 'nonresidents' && (
+          <div
+            data-canvas-id="nonres-filter-toolbar"
+            className="mb-3 flex w-full flex-col gap-3 rounded-xl border px-3.5 py-2.5 sm:min-h-[64px] sm:flex-row sm:items-center sm:justify-between"
+            style={{
+              backgroundColor: THEME.lane,
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.1)',
+            }}
+          >
+            <div data-canvas-id="nonres-search-wrapper" className="relative w-full sm:w-[245px] sm:shrink-0">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                style={{ color: THEME.mutedText }}
+              />
+              <input
+                type="text"
+                data-canvas-id="nonres-search-input"
+                value={nonresSearchQuery}
+                onChange={(e) => setNonresSearchQuery(e.target.value)}
+                placeholder="Поиск по названию или тексту…"
+                className="w-full rounded-lg border py-2 pl-8 pr-7 text-xs outline-none transition-colors"
+                style={{
+                  backgroundColor: isDark ? THEME.card : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)',
+                  color: THEME.fg,
+                }}
+              />
+              {nonresSearchQuery && (
+                <button
+                  type="button"
+                  data-canvas-id="nonres-search-clear-btn"
+                  onClick={() => setNonresSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 hover:bg-black/5"
+                  style={{ color: THEME.mutedText }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div
+              data-canvas-id="nonres-tag-filter-group"
+              className="flex flex-1 flex-wrap items-center gap-1.5"
+            >
+              <button
+                type="button"
+                data-canvas-id="nonres-tag-filter-all"
+                onClick={() => setNonresSelectedTag('ALL')}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  !isDark && nonresSelectedTag !== 'ALL' ? 'shadow-2xs hover:!bg-[#F8FAFC] hover:!border-[#94A3B8]' : 'shadow-sm'
+                }`}
+                style={{
+                  backgroundColor: nonresSelectedTag === 'ALL' ? THEME.primary : (isDark ? THEME.card : '#FFFFFF'),
+                  borderColor: nonresSelectedTag === 'ALL' ? THEME.primary : isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1',
+                  color: nonresSelectedTag === 'ALL' ? THEME.primaryFg : (isDark ? THEME.fg : '#1E293B'),
+                }}
+              >
+                <Tag className="h-3.5 w-3.5" />
+                <span data-canvas-id="nonres-tag-filter-all-text">Все</span>
+                <span
+                  data-canvas-id="nonres-tag-filter-all-count"
+                  className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                  style={{
+                    backgroundColor: nonresSelectedTag === 'ALL' ? 'rgba(255, 255, 255, 0.2)' : isDark ? 'rgba(255, 255, 255, 0.1)' : '#F1F5F9',
+                    color: nonresSelectedTag === 'ALL' ? THEME.primaryFg : (isDark ? THEME.mutedText : '#475569'),
+                  }}
+                >
+                  {nonresTemplates.length}
+                </span>
+              </button>
+
+              {favoriteNonresCount > 0 && (
+                <button
+                  type="button"
+                  data-canvas-id="nonres-tag-filter-favorites"
+                  onClick={() => setNonresSelectedTag('__FAVORITES__')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition-colors"
+                  style={{
+                    backgroundColor: nonresSelectedTag === '__FAVORITES__' ? '#F59E0B' : (isDark ? '#382D14' : '#FEF3C7'),
+                    borderColor: nonresSelectedTag === '__FAVORITES__' ? '#D97706' : (isDark ? 'rgba(245, 158, 11, 0.5)' : '#FCD34D'),
+                    color: nonresSelectedTag === '__FAVORITES__' ? '#FFFFFF' : (isDark ? '#FDE68A' : '#92400E'),
+                  }}
+                >
+                  <Star
+                    className="h-3.5 w-3.5"
+                    fill={nonresSelectedTag === '__FAVORITES__' ? '#FFFFFF' : '#F59E0B'}
+                    style={{ color: nonresSelectedTag === '__FAVORITES__' ? '#FFFFFF' : '#F59E0B' }}
+                  />
+                  <span data-canvas-id="nonres-tag-filter-favorites-text">Избранное</span>
+                  <span
+                    data-canvas-id="nonres-tag-filter-favorites-count"
+                    className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                    style={{
+                      backgroundColor: nonresSelectedTag === '__FAVORITES__' ? 'rgba(255, 255, 255, 0.25)' : (isDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(217, 119, 6, 0.14)'),
+                      color: nonresSelectedTag === '__FAVORITES__' ? '#FFFFFF' : (isDark ? '#FDE68A' : '#92400E'),
+                    }}
+                  >
+                    {favoriteNonresCount}
+                  </span>
+                </button>
+              )}
+
+              {nonresAvailableTags.map((t) => {
+                const active = nonresSelectedTag === t.name;
+                const slug = encodeURIComponent(t.name);
+                const tagColorId = tagColorsMap[t.name];
+                const colorObj = tagColorId ? TEMPLATE_COLORS.find((c) => c.id === tagColorId) : null;
+
+                let btnBg = active ? THEME.primary : (isDark ? THEME.card : '#FFFFFF');
+                let btnBorder = active ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1');
+                let btnColor = active ? THEME.primaryFg : (isDark ? THEME.fg : '#1E293B');
+                let btnBorderWidth = '1px';
+
+                if (active && colorObj) {
+                  btnBg = colorObj.dot;
+                  btnColor = '#FFFFFF';
+                  btnBorderWidth = '2px';
+                  btnBorder = isDark ? '#FFFFFF' : '#0F172A';
+                } else if (!active && colorObj) {
+                  if (isDark) {
+                    const darkStyle = getDarkTagFilterStyle(tagColorId, colorObj);
+                    btnBg = darkStyle.bg;
+                    btnBorder = darkStyle.border;
+                    btnColor = darkStyle.color;
+                  } else {
+                    btnBg = colorObj.bg;
+                    btnBorder = colorObj.border;
+                    btnColor = '#0F172A';
+                  }
+                }
+
+                return (
+                  <button
+                    key={t.name}
+                    type="button"
+                    data-canvas-id={`nonres-tag-filter-${slug}`}
+                    onClick={() => setNonresSelectedTag(t.name)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      !isDark && !active && !colorObj ? 'shadow-2xs hover:!bg-[#F8FAFC] hover:!border-[#94A3B8]' : 'shadow-sm'
+                    }`}
+                    style={{
+                      background: btnBg,
+                      borderColor: btnBorder,
+                      borderWidth: btnBorderWidth,
+                      color: btnColor,
+                    }}
+                  >
+                    <span data-canvas-id={`nonres-tag-filter-${slug}-label`}>{renderTagWithFlag(t.name)}</span>
+                    <span
+                      data-canvas-id={`nonres-tag-filter-${slug}-count`}
+                      className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                      style={{
+                        backgroundColor: active
+                          ? colorObj
+                            ? 'rgba(255, 255, 255, 0.25)'
+                            : 'rgba(255, 255, 255, 0.2)'
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.12)'
+                          : 'rgba(15, 23, 42, 0.08)',
+                        color: active ? (colorObj ? '#FFFFFF' : THEME.primaryFg) : btnColor,
+                      }}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {activeTab === 'cancellations' && (
+          <div
+            data-canvas-id="cancellations-top-bar"
+            className="mb-3 flex w-full flex-col gap-3 rounded-xl border px-3.5 py-2.5 sm:min-h-[64px] sm:flex-row sm:items-center sm:justify-between"
+            style={{
+              backgroundColor: THEME.lane,
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.1)',
+            }}
+          >
+            <div data-canvas-id="cancellations-info-hint" className="flex items-center gap-2">
+              <Info className="h-4 w-4 shrink-0" style={{ color: THEME.primary }} />
+              <span
+                data-canvas-id="cancellations-info-hint-text"
+                className={`text-xs sm:text-[15px] ${cancelAvailableTags.length === 0 ? 'lg:whitespace-nowrap' : ''} font-medium leading-snug`}
+                style={{ color: THEME.fg }}
+              >
+                При отмене заявки по андеррайтингу укажите причину в ПО: нажмите на нужную ячейку, чтобы скопировать текст, и вставьте его в карточку клиента.
+              </span>
+            </div>
+
+            {cancelAvailableTags.length > 0 && (
+              <div
+                data-canvas-id="cancellations-tag-filter-group"
+                className="flex flex-wrap items-center justify-center gap-1.5"
+              >
+                <button
+                  type="button"
+                  data-canvas-id="cancel-tag-filter-all"
+                  onClick={() => setCancelSelectedTag('ALL')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                  style={{
+                    backgroundColor: cancelSelectedTag === 'ALL' ? THEME.primary : (isDark ? THEME.card : '#FFFFFF'),
+                    borderColor: cancelSelectedTag === 'ALL' ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1'),
+                    color: cancelSelectedTag === 'ALL' ? THEME.primaryFg : THEME.fg,
+                  }}
+                >
+                  <span data-canvas-id="cancel-tag-filter-all-text">Все</span>
+                  <span
+                    data-canvas-id="cancel-tag-filter-all-count"
+                    className="rounded px-1 font-mono text-[11px]"
+                    style={{
+                      backgroundColor: cancelSelectedTag === 'ALL' ? 'rgba(255,255,255,0.2)' : (isDark ? 'rgba(255,255,255,0.1)' : '#F1F5F9'),
+                    }}
+                  >
+                    {cancelReasons.length}
+                  </span>
+                </button>
+                {cancelAvailableTags.map((t) => {
+                  const active = cancelSelectedTag === t.name;
+                  const slug = encodeURIComponent(t.name);
+                  return (
+                    <button
+                      key={t.name}
+                      type="button"
+                      data-canvas-id={`cancel-tag-filter-${slug}`}
+                      onClick={() => setCancelSelectedTag(t.name)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                      style={{
+                        backgroundColor: active ? THEME.primary : (isDark ? THEME.card : '#FFFFFF'),
+                        borderColor: active ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1'),
+                        color: active ? THEME.primaryFg : THEME.fg,
+                      }}
+                    >
+                      <span data-canvas-id={`cancel-tag-filter-${slug}-label`}>{renderTagWithFlag(t.name)}</span>
+                      <span
+                        data-canvas-id={`cancel-tag-filter-${slug}-count`}
+                        className="rounded px-1 font-mono text-[11px]"
+                        style={{
+                          backgroundColor: active ? 'rgba(255,255,255,0.2)' : (isDark ? 'rgba(255,255,255,0.1)' : '#F1F5F9'),
+                        }}
+                      >
+                        {t.count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div data-canvas-id="cancellations-search-wrapper" className="relative w-full sm:w-64 sm:shrink-0">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                style={{ color: THEME.mutedText }}
+              />
+              <input
+                type="text"
+                data-canvas-id="cancellations-search-input"
+                value={cancelSearchQuery}
+                onChange={(e) => setCancelSearchQuery(e.target.value)}
+                placeholder="Поиск по расшифровкам…"
+                className="w-full rounded-lg border py-2 pl-8 pr-7 text-xs outline-none transition-colors"
+                style={{
+                  backgroundColor: isDark ? THEME.card : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)',
+                  color: THEME.fg,
+                }}
+              />
+              {cancelSearchQuery && (
+                <button
+                  type="button"
+                  data-canvas-id="cancellations-search-clear-btn"
+                  onClick={() => setCancelSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 hover:bg-black/5"
+                  style={{ color: THEME.mutedText }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        </div>
+
+        {activeTab === 'templates' && (
+          <>
+        {filteredItems.length === 0 ? (
+          <div
+            data-canvas-id="empty-state"
+            className="flex flex-col items-center justify-center rounded-2xl border py-16 text-center"
+            style={{
+              backgroundColor: THEME.card,
+              borderColor: 'rgba(15, 23, 42, 0.08)',
+            }}
+          >
+            <p data-canvas-id="empty-state-title" className="text-base font-semibold">
+              Ничего не найдено
+            </p>
+            <p data-canvas-id="empty-state-desc" className="mt-1 text-sm" style={{ color: THEME.mutedText }}>
+              Попробуйте изменить поисковый запрос или сбросить фильтры.
+            </p>
+            <button
+              type="button"
+              data-canvas-id="empty-state-reset-btn"
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedTag('ALL');
+              }}
+              className="mt-4 rounded-xl px-4 py-2 text-xs font-semibold"
+              style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+            >
+              <span data-canvas-id="empty-state-reset-text">Сбросить фильтры</span>
+            </button>
+          </div>
+        ) : (
+          <div
+            data-canvas-id="cards-grid"
+            className={GRID_COLS_CLASSES[gridCols]}
+          >
+            {filteredItems.map((item) => {
+              const isCopied = copiedId === item.id;
+              const isBulkSelected = isBulkMode && selectedBulkIds.includes(item.id);
+              const isExpanded = Boolean(expandedIds[item.id]);
+              const displayBody = formatTextForCopy(item.body).replace(/^\s*\[\~robot1c\]\s*/i, '');
+              const maxChars = gridCols >= 8 ? 52 : gridCols === 7 ? 64 : 85;
+              const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').length > 2;
+              const colorObj = item.color ? TEMPLATE_COLORS.find((c) => c.id === item.color) : null;
+              const cardTitleColor = isDark ? '#F1F5F9' : colorObj ? '#0F172A' : THEME.fg;
+              const cardBodyColor = isDark ? '#CBD5E1' : colorObj ? '#334155' : THEME.mutedText;
+              const cardExpandColor = isDark ? '#FDA4AF' : colorObj ? '#0369A1' : THEME.primary;
+              const cardInnerBorder = isDark ? 'rgba(255, 255, 255, 0.1)' : colorObj ? 'rgba(15, 23, 42, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+
+              return (
+                <div
+                  key={item.id}
+                  data-canvas-id={`macro-card-${item.id}`}
+                  draggable={isSortMode}
+                  onDragStart={() => isSortMode && setDraggedItemId(item.id)}
+                  onDragOver={(e) => {
+                    if (!isSortMode) return;
+                    e.preventDefault();
+                    if (dragOverItemId !== item.id) setDragOverItemId(item.id);
+                  }}
+                  onDragLeave={() => {
+                    if (isSortMode && dragOverItemId === item.id) setDragOverItemId(null);
+                  }}
+                  onDrop={(e) => {
+                    if (!isSortMode) return;
+                    e.preventDefault();
+                    handleDropTemplate(item.id);
+                  }}
+                  onDragEnd={() => {
+                    setDraggedItemId(null);
+                    setDragOverItemId(null);
+                  }}
+                  onClick={() => {
+                    if (isSortMode) return;
+                    if (isBulkMode) {
+                      toggleBulkSelect(item.id);
+                      return;
+                    }
+                    handleCopy(item);
+                  }}
+                  className={`group flex flex-col justify-between rounded-xl border ${
+                    gridCols >= 7 ? 'p-1.5' : 'p-2'
+                  } shadow-xs transition-all hover:shadow-md ${
+                    isSortMode ? 'cursor-grab active:cursor-grabbing border-dashed' : 'cursor-pointer'
+                  }`}
+                  style={{
+                    background: colorObj ? (isDark ? colorObj.darkBg : colorObj.bg) : THEME.card,
+                    borderColor: isBulkSelected
+                      ? THEME.primary
+                      : isSortMode && dragOverItemId === item.id
+                      ? THEME.primary
+                      : isCopied
+                      ? THEME.accent
+                      : item.isNew
+                      ? '#22C55E'
+                      : colorObj
+                      ? isDark ? colorObj.darkBorder : colorObj.border
+                      : isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.09)',
+                    ...(isBulkSelected
+                      ? {
+                          boxShadow: `0 0 0 2px ${THEME.primary}, inset 0 0 0 9999px rgba(244, 72, 94, 0.08)`,
+                        }
+                      : isSortMode && dragOverItemId === item.id
+                      ? { boxShadow: `0 0 0 2px ${THEME.primary}` }
+                      : item.isNew
+                      ? {
+                          borderWidth: '1.5px',
+                          boxShadow: isDark
+                            ? '0 0 12px rgba(34, 197, 94, 0.35), inset 0 0 6px rgba(34, 197, 94, 0.12)'
+                            : '0 0 10px rgba(34, 197, 94, 0.25)',
+                        }
+                      : {}),
+                    ...(isDark && colorObj && !item.isNew && !isBulkSelected
+                      ? {
+                          borderTopWidth: '3px',
+                          borderTopColor: colorObj.dot.startsWith('linear-gradient') ? '#A855F7' : colorObj.dot,
+                        }
+                      : {}),
+                  }}
+                >
+                  <div data-canvas-id={`macro-card-${item.id}-top`}>
+                    <div
+                      data-canvas-id={`macro-card-${item.id}-header`}
+                      className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
+                      style={{ borderColor: cardInnerBorder }}
+                    >
+                      <div data-canvas-id={`macro-card-${item.id}-title-wrap`} className="flex flex-wrap items-center gap-1.5">
+                        {isSortMode && (
+                          <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
+                        )}
+                        <h2
+                          data-canvas-id={`macro-card-${item.id}-title`}
+                          className={`${gridCols >= 7 ? 'text-[13.5px]' : 'text-[15px]'} font-bold leading-snug`}
+                          style={{ color: cardTitleColor }}
+                        >
+                          {renderHighlighted(item.title, searchQuery)}
+                        </h2>
+                      </div>
+
+                      {isBulkMode ? (
+                        <div
+                          data-canvas-id={`macro-card-${item.id}-bulk-checkbox`}
+                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors"
+                          style={{
+                            backgroundColor: isBulkSelected ? THEME.primary : (isDark ? 'rgba(15, 23, 42, 0.45)' : '#FFFFFF'),
+                            borderColor: isBulkSelected ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.28)'),
+                            color: '#FFFFFF',
+                          }}
+                        >
+                          {isBulkSelected && <Check className="h-3.5 w-3.5" />}
+                        </div>
+                      ) : (
+                        <div data-canvas-id={`macro-card-${item.id}-actions`} className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            type="button"
+                            data-canvas-id={`macro-card-${item.id}-fav-btn`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleFavorite(item.id);
+                            }}
+                            title={favoriteIds.includes(item.id) ? 'Убрать из моих избранных' : 'Добавить в мои избранные'}
+                            className={`rounded-lg p-1.5 transition-opacity hover:bg-black/5 ${
+                              favoriteIds.includes(item.id)
+                                ? 'opacity-100'
+                                : 'opacity-0 group-hover:opacity-70 hover:!opacity-100 focus:opacity-100'
+                            }`}
+                            style={{ color: favoriteIds.includes(item.id) ? '#F59E0B' : cardBodyColor }}
+                          >
+                            <Star
+                              className="h-3.5 w-3.5"
+                              fill={favoriteIds.includes(item.id) ? '#F59E0B' : 'none'}
+                            />
+                          </button>
+                          {canEdit && isAdminUnlocked && (
+                            <button
+                              type="button"
+                              data-canvas-id={`macro-card-${item.id}-edit-btn`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                openEdit(item);
+                              }}
+                              title="Редактировать шаблон"
+                              className="rounded-lg p-1.5 opacity-0 transition-opacity hover:bg-black/5 group-hover:opacity-70 hover:!opacity-100 focus:opacity-100"
+                              style={{ color: cardBodyColor }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {!isCompactMode && (
+                      <p
+                        data-canvas-id={`macro-card-${item.id}-body`}
+                        className={`whitespace-pre-line text-xs leading-snug ${
+                          needsCollapse && !isExpanded ? 'line-clamp-2' : ''
+                        }`}
+                        style={{ color: cardBodyColor }}
+                      >
+                        {renderHighlighted(displayBody, searchQuery)}
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    data-canvas-id={`macro-card-${item.id}-footer`}
+                    className="mt-1.5 flex min-h-[20px] items-center justify-between gap-2"
+                  >
+                    <div data-canvas-id={`macro-card-${item.id}-expand-wrap`}>
+                      {!isCompactMode && needsCollapse && (
+                        <button
+                          type="button"
+                          data-canvas-id={`macro-card-${item.id}-expand-btn`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleExpand(item.id);
+                          }}
+                          className="text-[11px] font-semibold hover:underline"
+                          style={{ color: cardExpandColor }}
+                        >
+                          <span data-canvas-id={`macro-card-${item.id}-expand-text`}>
+                            {isExpanded ? 'Свернуть' : 'Раскрыть'}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <div data-canvas-id={`macro-card-${item.id}-badge-wrap`} className="flex items-center gap-1">
+                      {frequentTemplateIds.includes(item.id) && (
+                        <span
+                          data-canvas-id={`macro-card-${item.id}-flame-badge`}
+                          title="Ваш частый шаблон"
+                          className="inline-flex items-center"
+                        >
+                          <Flame className="h-3.5 w-3.5 shrink-0" style={{ color: '#F97316' }} />
+                        </span>
+                      )}
+                      {isCopied ? (
+                        <span
+                          data-canvas-id={`macro-card-${item.id}-copied-badge`}
+                          className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                          style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+                        >
+                          ✓ Скопировано
+                        </span>
+                      ) : item.isNew ? (
+                        <span
+                          data-canvas-id={`macro-card-${item.id}-new-badge`}
+                          className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow-xs"
+                          style={{ backgroundColor: '#22C55E', color: '#3E4041' }}
+                        >
+                          НОВЫЙ ШАБЛОН
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div
+          data-canvas-id="bottom-add-section"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+          style={{
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)',
+          }}
+        >
+          {canInsert && isAdminUnlocked && (
+            <button
+              type="button"
+              data-canvas-id="add-template-btn"
+              onClick={() => setIsAddOpen(true)}
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: THEME.primary,
+                color: THEME.primaryFg,
+              }}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span data-canvas-id="add-template-text">Добавить шаблон</span>
+            </button>
+          )}
+          <p
+            data-canvas-id="footer-contact-note"
+            className="ml-auto text-xs"
+            style={{ color: THEME.mutedText }}
+          >
+            <span data-canvas-id="footer-contact-label">
+              По всем вопросам и предложениям новых шаблонов:{' '}
+            </span>
+            <button
+              type="button"
+              data-canvas-id="footer-contact-link"
+              onClick={() =>
+                followLink &&
+                followLink('https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru')
+              }
+              className="font-medium underline hover:opacity-80"
+              style={{ color: THEME.primary }}
+            >
+              Григорьев Сергей Юрьевич
+            </button>
+          </p>
+        </div>
+          </>
+        )}
+
+        {activeTab === 'nonresidents' && (
+          <div data-canvas-id="nonresidents-tab-content">
+            {filteredNonresTemplates.length === 0 ? (
+              <div
+                data-canvas-id="nonres-empty-state"
+                className="flex flex-col items-center justify-center rounded-2xl border py-16 text-center"
+                style={{
+                  backgroundColor: THEME.card,
+                  borderColor: 'rgba(15, 23, 42, 0.08)',
+                }}
+              >
+                <p data-canvas-id="nonres-empty-state-title" className="text-base font-semibold">
+                  Ничего не найдено
+                </p>
+                <p data-canvas-id="nonres-empty-state-desc" className="mt-1 text-sm" style={{ color: THEME.mutedText }}>
+                  Попробуйте изменить поисковый запрос или сбросить фильтры.
+                </p>
+                <button
+                  type="button"
+                  data-canvas-id="nonres-empty-state-reset-btn"
+                  onClick={() => {
+                    setNonresSearchQuery('');
+                    setNonresSelectedTag('ALL');
+                  }}
+                  className="mt-4 rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  <span data-canvas-id="nonres-empty-state-reset-text">Сбросить фильтры</span>
+                </button>
+              </div>
+            ) : (
+              <div
+                data-canvas-id="nonres-cards-grid"
+                className={GRID_COLS_CLASSES[gridCols]}
+              >
+                {filteredNonresTemplates.map((item) => {
+                  const isCopied = copiedId === item.id;
+                  const isBulkSelected = isBulkMode && selectedBulkIds.includes(item.id);
+                  const isExpanded = Boolean(expandedIds[item.id]);
+                  const displayBody = formatTextForCopy(item.body).replace(/^\s*\[\~robot1c\]\s*/i, '');
+                  const maxChars = gridCols >= 8 ? 52 : gridCols === 7 ? 64 : 85;
+                  const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').length > 2;
+                  const colorObj = item.color ? TEMPLATE_COLORS.find((c) => c.id === item.color) : null;
+                  const cardTitleColor = isDark ? '#F1F5F9' : colorObj ? '#0F172A' : THEME.fg;
+                  const cardBodyColor = isDark ? '#CBD5E1' : colorObj ? '#334155' : THEME.mutedText;
+                  const cardExpandColor = isDark ? '#FDA4AF' : colorObj ? '#0369A1' : THEME.primary;
+                  const cardInnerBorder = isDark ? 'rgba(255, 255, 255, 0.1)' : colorObj ? 'rgba(15, 23, 42, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+
+                  return (
+                    <div
+                      key={item.id}
+                      data-canvas-id={`nonres-card-${item.id}`}
+                      draggable={isSortMode}
+                      onDragStart={() => isSortMode && setDraggedItemId(item.id)}
+                      onDragOver={(e) => {
+                        if (!isSortMode) return;
+                        e.preventDefault();
+                        if (dragOverItemId !== item.id) setDragOverItemId(item.id);
+                      }}
+                      onDragLeave={() => {
+                        if (isSortMode && dragOverItemId === item.id) setDragOverItemId(null);
+                      }}
+                      onDrop={(e) => {
+                        if (!isSortMode) return;
+                        e.preventDefault();
+                        handleDropNonres(item.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedItemId(null);
+                        setDragOverItemId(null);
+                      }}
+                      onClick={() => {
+                        if (isSortMode) return;
+                        if (isBulkMode) {
+                          toggleBulkSelect(item.id);
+                          return;
+                        }
+                        handleCopy(item);
+                      }}
+                      className={`group flex flex-col justify-between rounded-xl border ${
+                        gridCols >= 7 ? 'p-1.5' : 'p-2'
+                      } shadow-xs transition-all hover:shadow-md ${
+                        isSortMode ? 'cursor-grab active:cursor-grabbing border-dashed' : 'cursor-pointer'
+                      }`}
+                      style={{
+                        background: colorObj ? (isDark ? colorObj.darkBg : colorObj.bg) : THEME.card,
+                        borderColor: isBulkSelected
+                          ? THEME.primary
+                          : isSortMode && dragOverItemId === item.id
+                          ? THEME.primary
+                          : isCopied
+                          ? THEME.accent
+                          : item.isNew
+                          ? '#22C55E'
+                          : colorObj
+                          ? isDark ? colorObj.darkBorder : colorObj.border
+                          : isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.09)',
+                        ...(isBulkSelected
+                          ? {
+                              boxShadow: `0 0 0 2px ${THEME.primary}, inset 0 0 0 9999px rgba(244, 72, 94, 0.08)`,
+                            }
+                          : isSortMode && dragOverItemId === item.id
+                          ? { boxShadow: `0 0 0 2px ${THEME.primary}` }
+                          : item.isNew
+                          ? {
+                              borderWidth: '1.5px',
+                              boxShadow: isDark
+                                ? '0 0 12px rgba(34, 197, 94, 0.35), inset 0 0 6px rgba(34, 197, 94, 0.12)'
+                                : '0 0 10px rgba(34, 197, 94, 0.25)',
+                            }
+                          : {}),
+                        ...(isDark && colorObj && !item.isNew && !isBulkSelected
+                          ? {
+                              borderTopWidth: '3px',
+                              borderTopColor: colorObj.dot.startsWith('linear-gradient') ? '#A855F7' : colorObj.dot,
+                            }
+                          : {}),
+                      }}
+                    >
+                      <div data-canvas-id={`nonres-card-${item.id}-top`}>
+                        <div
+                          data-canvas-id={`nonres-card-${item.id}-header`}
+                          className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
+                          style={{ borderColor: cardInnerBorder }}
+                        >
+                          <div data-canvas-id={`nonres-card-${item.id}-title-wrap`} className="flex flex-wrap items-center gap-1.5">
+                            {isSortMode && (
+                              <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
+                            )}
+                            <h2
+                              data-canvas-id={`nonres-card-${item.id}-title`}
+                              className={`${gridCols >= 7 ? 'text-[13.5px]' : 'text-[15px]'} font-bold leading-snug`}
+                              style={{ color: cardTitleColor }}
+                            >
+                              {renderHighlighted(item.title, nonresSearchQuery)}
+                            </h2>
+                          </div>
+
+                          {isBulkMode ? (
+                            <div
+                              data-canvas-id={`nonres-card-${item.id}-bulk-checkbox`}
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors"
+                              style={{
+                                backgroundColor: isBulkSelected ? THEME.primary : (isDark ? 'rgba(15, 23, 42, 0.45)' : '#FFFFFF'),
+                                borderColor: isBulkSelected ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.28)'),
+                                color: '#FFFFFF',
+                              }}
+                            >
+                              {isBulkSelected && <Check className="h-3.5 w-3.5" />}
+                            </div>
+                          ) : (
+                            <div data-canvas-id={`nonres-card-${item.id}-actions`} className="flex shrink-0 items-center gap-0.5">
+                              <button
+                                type="button"
+                                data-canvas-id={`nonres-card-${item.id}-fav-btn`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleFavorite(item.id);
+                                }}
+                                title={favoriteIds.includes(item.id) ? 'Убрать из моих избранных' : 'Добавить в мои избранные'}
+                                className={`rounded-lg p-1.5 transition-opacity hover:bg-black/5 ${
+                                  favoriteIds.includes(item.id)
+                                    ? 'opacity-100'
+                                    : 'opacity-0 group-hover:opacity-70 hover:!opacity-100 focus:opacity-100'
+                                }`}
+                                style={{ color: favoriteIds.includes(item.id) ? '#F59E0B' : cardBodyColor }}
+                              >
+                                <Star
+                                  className="h-3.5 w-3.5"
+                                  fill={favoriteIds.includes(item.id) ? '#F59E0B' : 'none'}
+                                />
+                              </button>
+                              {canEdit && isAdminUnlocked && (
+                                <button
+                                  type="button"
+                                  data-canvas-id={`nonres-card-${item.id}-edit-btn`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openNonresEdit(item);
+                                  }}
+                                  title="Редактировать шаблон"
+                                  className="rounded-lg p-1.5 opacity-0 transition-opacity hover:bg-black/5 group-hover:opacity-70 hover:!opacity-100 focus:opacity-100"
+                                  style={{ color: cardBodyColor }}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {!isCompactMode && (
+                          <p
+                            data-canvas-id={`nonres-card-${item.id}-body`}
+                            className={`whitespace-pre-line text-xs leading-snug ${
+                              needsCollapse && !isExpanded ? 'line-clamp-2' : ''
+                            }`}
+                            style={{ color: cardBodyColor }}
+                          >
+                            {renderHighlighted(displayBody, nonresSearchQuery)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div
+                        data-canvas-id={`nonres-card-${item.id}-footer`}
+                        className="mt-1.5 flex min-h-[20px] items-center justify-between gap-2"
+                      >
+                        <div data-canvas-id={`nonres-card-${item.id}-expand-wrap`}>
+                          {!isCompactMode && needsCollapse && (
+                            <button
+                              type="button"
+                              data-canvas-id={`nonres-card-${item.id}-expand-btn`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpand(item.id);
+                              }}
+                              className="text-[11px] font-semibold hover:underline"
+                              style={{ color: cardExpandColor }}
+                            >
+                              <span data-canvas-id={`nonres-card-${item.id}-expand-text`}>
+                                {isExpanded ? 'Свернуть' : 'Раскрыть'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div data-canvas-id={`nonres-card-${item.id}-badge-wrap`} className="flex items-center gap-1">
+                          {frequentNonresIds.includes(item.id) && (
+                            <span
+                              data-canvas-id={`nonres-card-${item.id}-flame-badge`}
+                              title="Ваш частый шаблон"
+                              className="inline-flex items-center"
+                            >
+                              <Flame className="h-3.5 w-3.5 shrink-0" style={{ color: '#F97316' }} />
+                            </span>
+                          )}
+                          {isCopied ? (
+                            <span
+                              data-canvas-id={`nonres-card-${item.id}-copied-badge`}
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                              style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+                            >
+                              ✓ Скопировано
+                            </span>
+                          ) : item.isNew ? (
+                            <span
+                              data-canvas-id={`nonres-card-${item.id}-new-badge`}
+                              className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow-xs"
+                              style={{ backgroundColor: '#22C55E', color: '#3E4041' }}
+                            >
+                              НОВЫЙ ШАБЛОН
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div
+              data-canvas-id="nonres-bottom-add-section"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+              style={{
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)',
+              }}
+            >
+              {canInsert && isAdminUnlocked && (
+                <button
+                  type="button"
+                  data-canvas-id="nonres-add-template-btn"
+                  onClick={() => setIsNonresAddOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: THEME.primary,
+                    color: THEME.primaryFg,
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span data-canvas-id="nonres-add-template-text">Добавить шаблон</span>
+                </button>
+              )}
+              <p
+                data-canvas-id="nonres-footer-contact-note"
+                className="ml-auto text-xs"
+                style={{ color: THEME.mutedText }}
+              >
+                <span data-canvas-id="nonres-footer-contact-label">
+                  По всем вопросам и предложениям новых шаблонов:{' '}
+                </span>
+                <button
+                  type="button"
+                  data-canvas-id="nonres-footer-contact-link"
+                  onClick={() =>
+                    followLink &&
+                    followLink('https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru')
+                  }
+                  className="font-medium underline hover:opacity-80"
+                  style={{ color: THEME.primary }}
+                >
+                  Григорьев Сергей Юрьевич
+                </button>
+              </p>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'cancellations' && (
+          <div data-canvas-id="cancellations-tab-content">
+            <div data-canvas-id="cancellations-columns" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+              <div
+                data-canvas-id="cancellations-col-passport"
+                className="flex flex-col rounded-2xl border p-2.5"
+                style={{
+                  backgroundColor: THEME.lane,
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)',
+                }}
+              >
+                <div
+                  data-canvas-id="cancellations-col-passport-header"
+                  className="mb-2.5 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide"
+                  style={{
+                    backgroundColor: isDark ? '#144332' : '#D8F3EA',
+                    color: isDark ? '#6EE7B7' : '#0F5132',
+                  }}
+                >
+                  ПАСПОРТНЫЕ ДАННЫЕ (паспорт/ID-карта) / ФИО / РАЗМЫТОЕ ФОТО
+                </div>
+                <div data-canvas-id="cancellations-col-passport-list" className="flex flex-col gap-1.5">
+                  {passportCancelReasons.map((item) => {
+                    const isCopied = cancelCopiedId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        data-canvas-id={`cancel-row-${item.id}`}
+                        draggable={isSortMode}
+                        onDragStart={() => isSortMode && setDraggedItemId(item.id)}
+                        onDragOver={(e) => {
+                          if (!isSortMode) return;
+                          e.preventDefault();
+                          if (dragOverItemId !== item.id) setDragOverItemId(item.id);
+                        }}
+                        onDragLeave={() => {
+                          if (isSortMode && dragOverItemId === item.id) setDragOverItemId(null);
+                        }}
+                        onDrop={(e) => {
+                          if (!isSortMode) return;
+                          e.preventDefault();
+                          handleDropCancel(item.id, 'passport');
+                        }}
+                        onDragEnd={() => {
+                          setDraggedItemId(null);
+                          setDragOverItemId(null);
+                        }}
+                        onClick={() => {
+                          if (isSortMode) return;
+                          handleCopyCancel(item);
+                        }}
+                        className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition-all hover:shadow-sm ${
+                          isSortMode ? 'cursor-grab active:cursor-grabbing border-dashed' : 'cursor-pointer'
+                        }`}
+                        style={{
+                          backgroundColor: THEME.card,
+                          borderColor: isSortMode && dragOverItemId === item.id
+                            ? THEME.primary
+                            : isCopied
+                            ? '#22C55E'
+                            : (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)'),
+                          ...(isSortMode && dragOverItemId === item.id
+                            ? { boxShadow: `0 0 0 2px ${THEME.primary}` }
+                            : {}),
+                        }}
+                      >
+                        <div data-canvas-id={`cancel-row-${item.id}-content`} className="flex items-center gap-2">
+                          {isSortMode && (
+                            <GripVertical className="h-3.5 w-3.5 shrink-0 opacity-60" style={{ color: THEME.mutedText }} />
+                          )}
+                          <span
+                            data-canvas-id={`cancel-row-${item.id}-text`}
+                            className="leading-snug"
+                            style={{ color: THEME.fg }}
+                          >
+                            {renderHighlighted(item.text, cancelSearchQuery)}
+                          </span>
+                        </div>
+                        <div data-canvas-id={`cancel-row-${item.id}-actions`} className="flex shrink-0 items-center gap-1.5">
+                          {isCopied && (
+                            <span
+                              data-canvas-id={`cancel-row-${item.id}-copied-badge`}
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+                            >
+                              <Check className="h-3 w-3" />
+                              Скопировано
+                            </span>
+                          )}
+                          {canEdit && isAdminUnlocked && (
+                            <button
+                              type="button"
+                              data-canvas-id={`cancel-row-${item.id}-edit-btn`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsCancelAddMode(false);
+                                setCancelModalItem(item);
+                                setCancelModalCategory(item.category);
+                                setCancelModalText(item.text);
+                                setCancelModalTag(item.tag || '');
+                              }}
+                              title="Редактировать"
+                              className="rounded-lg p-1 opacity-0 transition-opacity hover:bg-black/5 group-hover:opacity-100 focus:opacity-100"
+                              style={{ color: THEME.mutedText }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div
+                data-canvas-id="cancellations-col-additional"
+                className="flex flex-col rounded-2xl border p-2.5"
+                style={{
+                  backgroundColor: THEME.lane,
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)',
+                }}
+              >
+                <div
+                  data-canvas-id="cancellations-col-additional-header"
+                  className="mb-2.5 rounded-xl px-3.5 py-2.5 text-xs font-bold uppercase tracking-wide"
+                  style={{
+                    backgroundColor: isDark ? '#1B2D4A' : '#BAE6FD',
+                    color: isDark ? '#93C5FD' : '#0369A1',
+                    border: isDark ? '1px solid rgba(59, 130, 246, 0.3)' : '1px solid rgba(2, 132, 199, 0.25)',
+                  }}
+                >
+                  ДОПОЛНИТЕЛЬНЫЙ ДОКУМЕНТ (МК / ВНЖ / РВП)
+                </div>
+                <div data-canvas-id="cancellations-col-additional-list" className="flex flex-col gap-1.5">
+                  {additionalCancelReasons.map((item) => {
+                    const isCopied = cancelCopiedId === item.id;
+                    return (
+                      <div
+                        key={item.id}
+                        data-canvas-id={`cancel-row-${item.id}`}
+                        draggable={isSortMode}
+                        onDragStart={() => isSortMode && setDraggedItemId(item.id)}
+                        onDragOver={(e) => {
+                          if (!isSortMode) return;
+                          e.preventDefault();
+                          if (dragOverItemId !== item.id) setDragOverItemId(item.id);
+                        }}
+                        onDragLeave={() => {
+                          if (isSortMode && dragOverItemId === item.id) setDragOverItemId(null);
+                        }}
+                        onDrop={(e) => {
+                          if (!isSortMode) return;
+                          e.preventDefault();
+                          handleDropCancel(item.id, 'additional');
+                        }}
+                        onDragEnd={() => {
+                          setDraggedItemId(null);
+                          setDragOverItemId(null);
+                        }}
+                        onClick={() => {
+                          if (isSortMode) return;
+                          handleCopyCancel(item);
+                        }}
+                        className={`group flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs transition-all hover:shadow-sm ${
+                          isSortMode ? 'cursor-grab active:cursor-grabbing border-dashed' : 'cursor-pointer'
+                        }`}
+                        style={{
+                          backgroundColor: THEME.card,
+                          borderColor: isSortMode && dragOverItemId === item.id
+                            ? THEME.primary
+                            : isCopied
+                            ? '#22C55E'
+                            : (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)'),
+                          ...(isSortMode && dragOverItemId === item.id
+                            ? { boxShadow: `0 0 0 2px ${THEME.primary}` }
+                            : {}),
+                        }}
+                      >
+                        <div data-canvas-id={`cancel-row-${item.id}-content`} className="flex items-center gap-2">
+                          {isSortMode && (
+                            <GripVertical className="h-3.5 w-3.5 shrink-0 opacity-60" style={{ color: THEME.mutedText }} />
+                          )}
+                          <span
+                            data-canvas-id={`cancel-row-${item.id}-text`}
+                            className="leading-snug"
+                            style={{ color: THEME.fg }}
+                          >
+                            {renderHighlighted(item.text, cancelSearchQuery)}
+                          </span>
+                        </div>
+                        <div data-canvas-id={`cancel-row-${item.id}-actions`} className="flex shrink-0 items-center gap-1.5">
+                          {isCopied && (
+                            <span
+                              data-canvas-id={`cancel-row-${item.id}-copied-badge`}
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold"
+                              style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+                            >
+                              <Check className="h-3 w-3" />
+                              Скопировано
+                            </span>
+                          )}
+                          {canEdit && isAdminUnlocked && (
+                            <button
+                              type="button"
+                              data-canvas-id={`cancel-row-${item.id}-edit-btn`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setIsCancelAddMode(false);
+                                setCancelModalItem(item);
+                                setCancelModalCategory(item.category);
+                                setCancelModalText(item.text);
+                                setCancelModalTag(item.tag || '');
+                              }}
+                              title="Редактировать"
+                              className="rounded-lg p-1 opacity-0 transition-opacity hover:bg-black/5 group-hover:opacity-100 focus:opacity-100"
+                              style={{ color: THEME.mutedText }}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div
+              data-canvas-id="cancellations-bottom-section"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+              style={{
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)',
+              }}
+            >
+              {canInsert && isAdminUnlocked && (
+                <button
+                  type="button"
+                  data-canvas-id="add-cancel-reason-btn"
+                  onClick={() => {
+                    setIsCancelAddMode(true);
+                    setCancelModalItem(null);
+                    setCancelModalCategory('passport');
+                    setCancelModalText('');
+                    setCancelModalTag('');
+                  }}
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: THEME.primary,
+                    color: THEME.primaryFg,
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span data-canvas-id="add-cancel-reason-text">Добавить шаблон</span>
+                </button>
+              )}
+              <p
+                data-canvas-id="cancel-footer-contact-note"
+                className="ml-auto text-xs"
+                style={{ color: THEME.mutedText }}
+              >
+                <span data-canvas-id="cancel-footer-contact-label">
+                  По всем вопросам и предложениям новых шаблонов:{' '}
+                </span>
+                <button
+                  type="button"
+                  data-canvas-id="cancel-footer-contact-link"
+                  onClick={() =>
+                    followLink &&
+                    followLink('https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru')
+                  }
+                  className="font-medium underline hover:opacity-80"
+                  style={{ color: THEME.primary }}
+                >
+                  Григорьев Сергей Юрьевич
+                </button>
+              </p>
+            </div>
+
+          </div>
+        )}
+
+        {isBulkMode && (
+          <div
+            data-canvas-id="bulk-action-bar"
+            className="fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 flex-wrap items-center gap-2 rounded-2xl border px-4 py-2.5 shadow-2xl"
+            style={{
+              backgroundColor: THEME.card,
+              borderColor: THEME.primary,
+              color: THEME.fg,
+            }}
+          >
+            <span data-canvas-id="bulk-action-count" className="text-xs font-bold">
+              Выбрано: {selectedBulkIds.length}
+            </span>
+
+            <button
+              type="button"
+              data-canvas-id="bulk-select-all-btn"
+              onClick={handleBulkSelectAll}
+              className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors hover:opacity-80"
+              style={{
+                backgroundColor: THEME.lane,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)',
+                color: THEME.fg,
+              }}
+            >
+              <span data-canvas-id="bulk-select-all-text">Выбрать все</span>
+            </button>
+
+            <button
+              type="button"
+              data-canvas-id="bulk-clear-selection-btn"
+              onClick={() => setSelectedBulkIds([])}
+              disabled={selectedBulkIds.length === 0}
+              className="rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-40"
+              style={{
+                backgroundColor: THEME.lane,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)',
+                color: THEME.fg,
+              }}
+            >
+              <span data-canvas-id="bulk-clear-selection-text">Снять выделение</span>
+            </button>
+
+            <button
+              type="button"
+              data-canvas-id="bulk-open-modal-btn"
+              disabled={selectedBulkIds.length === 0}
+              onClick={() => {
+                setBulkColorAction('keep');
+                setBulkTagAction('keep');
+                setBulkTagValue('');
+                setIsBulkModalOpen(true);
+              }}
+              className="rounded-lg px-3 py-1.5 text-xs font-bold transition-colors disabled:opacity-40"
+              style={{
+                backgroundColor: THEME.primary,
+                color: THEME.primaryFg,
+              }}
+            >
+              <span data-canvas-id="bulk-open-modal-text">Изменить цвет / тег</span>
+            </button>
+
+            <button
+              type="button"
+              data-canvas-id="bulk-done-btn"
+              onClick={() => setIsBulkMode(false)}
+              className="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+                color: THEME.fg,
+              }}
+            >
+              <span data-canvas-id="bulk-done-text">Готово</span>
+            </button>
+          </div>
+        )}
+
+        {isBulkModalOpen && (
+          <div
+            data-canvas-id="bulk-edit-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="bulk-edit-modal"
+              onSubmit={handleApplyBulkEdit}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="bulk-edit-modal-header" className="mb-4 flex items-center justify-between gap-2">
+                <h3 data-canvas-id="bulk-edit-modal-title" className="text-base font-bold">
+                  Массовое редактирование ({selectedBulkIds.length})
+                </h3>
+                <button
+                  type="button"
+                  data-canvas-id="bulk-edit-modal-close-btn"
+                  onClick={() => setIsBulkModalOpen(false)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="bulk-edit-field-color" className="mb-4">
+                <label
+                  data-canvas-id="bulk-edit-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет карточек
+                </label>
+                <div data-canvas-id="bulk-edit-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="bulk-edit-color-keep"
+                    onClick={() => setBulkColorAction('keep')}
+                    className="rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all"
+                    style={{
+                      backgroundColor: bulkColorAction === 'keep' ? THEME.primary : THEME.lane,
+                      borderColor: bulkColorAction === 'keep' ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: bulkColorAction === 'keep' ? THEME.primaryFg : THEME.fg,
+                    }}
+                  >
+                    <span data-canvas-id="bulk-edit-color-keep-text">Не менять цвет</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-canvas-id="bulk-edit-color-none"
+                    onClick={() => setBulkColorAction('none')}
+                    className="rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all"
+                    style={{
+                      backgroundColor: bulkColorAction === 'none' ? THEME.primary : THEME.card,
+                      borderColor: bulkColorAction === 'none' ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: bulkColorAction === 'none' ? THEME.primaryFg : THEME.fg,
+                    }}
+                  >
+                    <span data-canvas-id="bulk-edit-color-none-text">Сбросить цвет (Без цвета)</span>
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = bulkColorAction === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`bulk-edit-color-${c.id}`}
+                        onClick={() => setBulkColorAction(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span
+                          data-canvas-id={`bulk-edit-color-${c.id}-dot`}
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: c.dot }}
+                        />
+                        <span data-canvas-id={`bulk-edit-color-${c.id}-label`}>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="bulk-edit-field-tag-action" className="mb-4">
+                <label
+                  data-canvas-id="bulk-edit-label-tag-action"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Действие с тегами
+                </label>
+                <div data-canvas-id="bulk-edit-tag-actions-grid" className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'keep', label: 'Не менять теги' },
+                    { id: 'add', label: 'Добавить к существующим' },
+                    { id: 'replace', label: 'Заменить на новые' },
+                    { id: 'clear', label: 'Очистить все теги' },
+                  ].map((opt) => {
+                    const active = bulkTagAction === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        data-canvas-id={`bulk-edit-tag-action-${opt.id}`}
+                        onClick={() => setBulkTagAction(opt.id)}
+                        className="rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors"
+                        style={{
+                          backgroundColor: active ? THEME.primary : THEME.lane,
+                          borderColor: active ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                          color: active ? THEME.primaryFg : THEME.fg,
+                        }}
+                      >
+                        <span data-canvas-id={`bulk-edit-tag-action-${opt.id}-text`}>{opt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {(bulkTagAction === 'add' || bulkTagAction === 'replace') && (
+                <div data-canvas-id="bulk-edit-field-tag-value" className="mb-5">
+                  <label
+                    data-canvas-id="bulk-edit-label-tag-value"
+                    className="mb-1.5 block text-xs font-semibold"
+                    style={{ color: THEME.mutedText }}
+                  >
+                    Теги (через запятую)
+                  </label>
+                  <input
+                    type="text"
+                    data-canvas-id="bulk-edit-input-tag-value"
+                    value={bulkTagValue}
+                    onChange={(e) => setBulkTagValue(e.target.value)}
+                    placeholder="Например: паспорт, блокировка, отказ…"
+                    className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                    style={{
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  />
+                  {(activeTab === 'templates' ? availableTags : nonresAvailableTags).length > 0 && (
+                    <div
+                      data-canvas-id="bulk-edit-tag-suggestions"
+                      className="mt-2 flex flex-wrap items-center gap-1.5"
+                    >
+                      {(activeTab === 'templates' ? availableTags : nonresAvailableTags).map((t) => {
+                        const currentTags = bulkTagValue
+                          .split(',')
+                          .map((item) => item.trim())
+                          .filter(Boolean);
+                        const isSelected = currentTags.includes(t.name);
+                        const slug = encodeURIComponent(t.name);
+                        return (
+                          <button
+                            key={t.name}
+                            type="button"
+                            data-canvas-id={`bulk-edit-tag-suggestion-${slug}`}
+                            onClick={() => {
+                              const nextTags = isSelected
+                                ? currentTags.filter((item) => item !== t.name)
+                                : [...currentTags, t.name];
+                              setBulkTagValue(nextTags.join(', '));
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                            style={{
+                              backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                              borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                              color: isSelected ? THEME.primaryFg : THEME.fg,
+                            }}
+                          >
+                            <Tag className="h-3 w-3" />
+                            <span data-canvas-id={`bulk-edit-tag-suggestion-${slug}-label`}>
+                              {renderTagWithFlag(t.name)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div data-canvas-id="bulk-edit-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="bulk-edit-modal-cancel-btn"
+                  onClick={() => setIsBulkModalOpen(false)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  <span data-canvas-id="bulk-edit-modal-cancel-text">Отмена</span>
+                </button>
+                <button
+                  type="submit"
+                  data-canvas-id="bulk-edit-modal-apply-btn"
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  <span data-canvas-id="bulk-edit-modal-apply-text">Применить</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {copyFallbackText !== null && (
+          <div
+            data-canvas-id="copy-fallback-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <div
+              data-canvas-id="copy-fallback-modal"
+              className="w-full max-w-lg rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="copy-fallback-header" className="mb-3 flex items-center justify-between">
+                <h3 data-canvas-id="copy-fallback-title" className="text-sm font-bold">
+                  Нажмите Ctrl+C (или Cmd+C) для копирования
+                </h3>
+                <button
+                  type="button"
+                  data-canvas-id="copy-fallback-close-btn"
+                  onClick={() => setCopyFallbackText(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <textarea
+                ref={fallbackRef}
+                data-canvas-id="copy-fallback-textarea"
+                readOnly
+                value={copyFallbackText}
+                rows={6}
+                className="w-full rounded-xl border p-3 text-sm outline-none"
+                style={{
+                  backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                  color: THEME.fg,
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {isAddOpen && (
+          <div
+            data-canvas-id="add-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="add-modal-form"
+              onSubmit={handleCreateTemplate}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="add-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="add-modal-title-group">
+                  <h3 data-canvas-id="add-modal-title" className="text-base font-bold">
+                    Новый шаблон ответа
+                  </h3>
+                  <p
+                    data-canvas-id="add-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                  <p
+                    data-canvas-id="add-modal-contact-note"
+                    className="mt-1.5 text-xs"
+                    style={{ color: THEME.mutedText }}
+                  >
+                    <span data-canvas-id="add-modal-contact-label">
+                      По всем вопросам и предложениям новых шаблонов:{' '}
+                    </span>
+                    <button
+                      type="button"
+                      data-canvas-id="add-modal-contact-link"
+                      onClick={() =>
+                        followLink &&
+                        followLink('https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru')
+                      }
+                      className="font-medium underline hover:opacity-80"
+                      style={{ color: THEME.primary }}
+                    >
+                      Григорьев Сергей Юрьевич
+                    </button>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="add-modal-close-btn"
+                  onClick={() => setIsAddOpen(false)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="add-modal-field-title" className="mb-4">
+                <label
+                  data-canvas-id="add-modal-label-title"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Название шаблона
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="add-modal-input-title"
+                  value={addTitle}
+                  onChange={(e) => setAddTitle(e.target.value)}
+                  required
+                  placeholder="Например: СЕЛФИ И 2-3"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="add-modal-field-body" className="mb-4">
+                <label
+                  data-canvas-id="add-modal-label-body"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст ответа
+                </label>
+                <textarea
+                  data-canvas-id="add-modal-input-body"
+                  value={addBody}
+                  onChange={(e) => setAddBody(e.target.value)}
+                  required
+                  rows={6}
+                  placeholder="Введите текст шаблона…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="add-modal-field-tag" className="mb-4">
+                <label
+                  data-canvas-id="add-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Скрытый тег для поиска
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="add-modal-input-tag"
+                  value={addTag}
+                  onChange={(e) => setAddTag(e.target.value)}
+                  placeholder="Например: паспорт, блокировка, отказ…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {availableTags.length > 0 && (
+                  <div
+                    data-canvas-id="add-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {availableTags.map((t) => {
+                      const currentTags = addTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`add-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setAddTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span data-canvas-id={`add-modal-tag-suggestion-${slug}-label`}>
+                            {renderTagWithFlag(t.name)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div data-canvas-id="add-modal-field-color" className="mb-5">
+                <label
+                  data-canvas-id="add-modal-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет шаблона
+                </label>
+                <div data-canvas-id="add-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="add-modal-color-none"
+                    onClick={() => setAddColor('')}
+                    className="rounded-lg border px-2 py-1 text-[11px] font-medium transition-all"
+                    style={{
+                      backgroundColor: !addColor ? THEME.lane : THEME.card,
+                      borderColor: !addColor ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  >
+                    <span data-canvas-id="add-modal-color-none-text">Без цвета</span>
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = addColor === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`add-modal-color-${c.id}`}
+                        onClick={() => setAddColor(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span
+                          data-canvas-id={`add-modal-color-${c.id}-dot`}
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: c.dot }}
+                        />
+                        <span data-canvas-id={`add-modal-color-${c.id}-label`}>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="add-modal-field-new" className="mb-5">
+                <label
+                  data-canvas-id="add-modal-new-label"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: addIsNew ? 'rgba(34, 197, 94, 0.12)' : (isDark ? '#0F172A' : '#FFFFFF'),
+                    borderColor: addIsNew ? '#22C55E' : (isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)'),
+                    color: THEME.fg,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    data-canvas-id="add-modal-new-checkbox"
+                    checked={addIsNew}
+                    onChange={(e) => setAddIsNew(e.target.checked)}
+                    className="h-4 w-4 accent-green-500"
+                  />
+                  <span data-canvas-id="add-modal-new-text">Новый шаблон</span>
+                </label>
+              </div>
+
+              <div data-canvas-id="add-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="add-modal-cancel-btn"
+                  onClick={() => setIsAddOpen(false)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  <span data-canvas-id="add-modal-cancel-text">Отмена</span>
+                </button>
+                <button
+                  type="submit"
+                  data-canvas-id="add-modal-save-btn"
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  <span data-canvas-id="add-modal-save-text">Создать</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {editingItem && (
+          <div
+            data-canvas-id="edit-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="edit-modal-form"
+              onSubmit={handleSaveEdit}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="edit-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="edit-modal-title-group">
+                  <h3 data-canvas-id="edit-modal-title" className="text-base font-bold">
+                    Редактировать шаблон
+                  </h3>
+                  <p
+                    data-canvas-id="edit-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="edit-modal-close-btn"
+                  onClick={() => setEditingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="edit-modal-field-title" className="mb-4">
+                <label
+                  data-canvas-id="edit-modal-label-title"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Название шаблона
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="edit-modal-input-title"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  required
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="edit-modal-field-body" className="mb-4">
+                <label
+                  data-canvas-id="edit-modal-label-body"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст ответа
+                </label>
+                <textarea
+                  data-canvas-id="edit-modal-input-body"
+                  value={editBody}
+                  onChange={(e) => setEditBody(e.target.value)}
+                  required
+                  rows={6}
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="edit-modal-field-tag" className="mb-4">
+                <label
+                  data-canvas-id="edit-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Скрытый тег для поиска
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="edit-modal-input-tag"
+                  value={editTag}
+                  onChange={(e) => setEditTag(e.target.value)}
+                  placeholder="Например: паспорт, блокировка, отказ…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {availableTags.length > 0 && (
+                  <div
+                    data-canvas-id="edit-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {availableTags.map((t) => {
+                      const currentTags = editTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`edit-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setEditTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span data-canvas-id={`edit-modal-tag-suggestion-${slug}-label`}>
+                            {renderTagWithFlag(t.name)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {editTag.trim() && (
+                <div data-canvas-id="edit-modal-tag-color-section" className="mb-4">
+                  <label
+                    data-canvas-id="edit-modal-tag-color-label"
+                    className="mb-1.5 block text-xs font-semibold"
+                    style={{ color: THEME.mutedText }}
+                  >
+                    Цвет тега в фильтрах
+                  </label>
+                  <div data-canvas-id="edit-modal-tag-color-list" className="flex flex-col gap-2">
+                    {editTag
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                      .map((tagName) => {
+                        const currentTagColor = tagColorsMap[tagName] || '';
+                        const slug = encodeURIComponent(tagName);
+                        return (
+                          <div
+                            key={tagName}
+                            data-canvas-id={`edit-modal-tag-color-row-${slug}`}
+                            className="flex flex-wrap items-center gap-1.5"
+                          >
+                            <span
+                              data-canvas-id={`edit-modal-tag-color-name-${slug}`}
+                              className="mr-1 text-xs font-semibold"
+                              style={{ color: THEME.fg }}
+                            >
+                              {tagName}:
+                            </span>
+                            <button
+                              type="button"
+                              data-canvas-id={`edit-modal-tag-color-${slug}-none`}
+                              onClick={() => handleSetTagColor(tagName, '')}
+                              className="rounded-lg border px-2 py-0.5 text-[11px] font-medium"
+                              style={{
+                                backgroundColor: !currentTagColor ? THEME.lane : THEME.card,
+                                borderColor: !currentTagColor ? THEME.primary : (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15, 23, 42, 0.15)'),
+                                color: THEME.fg,
+                              }}
+                            >
+                              Сброс
+                            </button>
+                            {TEMPLATE_COLORS.map((c) => {
+                              const selected = currentTagColor === c.id;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  data-canvas-id={`edit-modal-tag-color-${slug}-${c.id}`}
+                                  onClick={() => handleSetTagColor(tagName, c.id)}
+                                  title={c.label}
+                                  className="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[11px]"
+                                  style={{
+                                    background: c.bg,
+                                    borderColor: selected ? THEME.fg : c.border,
+                                    boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                                    color: '#0F172A',
+                                  }}
+                                >
+                                  <span
+                                    data-canvas-id={`edit-modal-tag-color-${slug}-${c.id}-dot`}
+                                    className="h-2.5 w-2.5 rounded-full"
+                                    style={{ background: c.dot }}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              <div data-canvas-id="edit-modal-field-color" className="mb-5">
+                <label
+                  data-canvas-id="edit-modal-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет шаблона
+                </label>
+                <div data-canvas-id="edit-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="edit-modal-color-none"
+                    onClick={() => setEditColor('')}
+                    className="rounded-lg border px-2 py-1 text-[11px] font-medium transition-all"
+                    style={{
+                      backgroundColor: !editColor ? THEME.lane : THEME.card,
+                      borderColor: !editColor ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  >
+                    <span data-canvas-id="edit-modal-color-none-text">Без цвета</span>
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = editColor === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`edit-modal-color-${c.id}`}
+                        onClick={() => setEditColor(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium transition-all"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span
+                          data-canvas-id={`edit-modal-color-${c.id}-dot`}
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: c.dot }}
+                        />
+                        <span data-canvas-id={`edit-modal-color-${c.id}-label`}>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="edit-modal-footer" className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="edit-modal-delete-btn"
+                  onClick={() => setDeletingItem(editingItem)}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: THEME.status.danger.bg,
+                    color: THEME.status.danger.fg,
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span data-canvas-id="edit-modal-delete-text">Удалить</span>
+                </button>
+                <div data-canvas-id="edit-modal-footer-actions" className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-canvas-id="edit-modal-cancel-btn"
+                    onClick={() => setEditingItem(null)}
+                    className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                    style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                  >
+                    <span data-canvas-id="edit-modal-cancel-text">Отмена</span>
+                  </button>
+                  <button
+                    type="submit"
+                    data-canvas-id="edit-modal-save-btn"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold"
+                    style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                  >
+                    <span data-canvas-id="edit-modal-save-text">Сохранить</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {deletingItem && (
+          <div
+            data-canvas-id="delete-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <div
+              data-canvas-id="delete-modal"
+              className="w-full max-w-md rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="delete-modal-header" className="mb-2 flex items-center justify-between">
+                <h3 data-canvas-id="delete-modal-title" className="text-base font-bold">
+                  Удалить шаблон?
+                </h3>
+                <button
+                  type="button"
+                  data-canvas-id="delete-modal-close-btn"
+                  onClick={() => setDeletingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p data-canvas-id="delete-modal-desc" className="mb-5 text-sm" style={{ color: THEME.mutedText }}>
+                Шаблон «{deletingItem.title}» будет удалён из таблицы.
+              </p>
+              <div data-canvas-id="delete-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="delete-modal-cancel-btn"
+                  onClick={() => setDeletingItem(null)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  <span data-canvas-id="delete-modal-cancel-text">Отмена</span>
+                </button>
+                <button
+                  type="button"
+                  data-canvas-id="delete-modal-confirm-btn"
+                  onClick={handleConfirmDelete}
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: THEME.status.danger.fg,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <span data-canvas-id="delete-modal-confirm-text">Удалить</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isInfoModalOpen && (
+          <div
+            data-canvas-id="info-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="info-modal-form"
+              onSubmit={handleSaveHeaderInfo}
+              className="w-full max-w-lg rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="info-modal-header" className="mb-3 flex items-start justify-between gap-2">
+                <div data-canvas-id="info-modal-title-group">
+                  <h3 data-canvas-id="info-modal-title" className="text-base font-bold">
+                    Редактировать памятку
+                  </h3>
+                  <p
+                    data-canvas-id="info-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="info-modal-close-btn"
+                  onClick={() => setIsInfoModalOpen(false)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <textarea
+                data-canvas-id="info-modal-textarea"
+                value={infoDraftText}
+                onChange={(e) => setInfoDraftText(e.target.value)}
+                rows={6}
+                className="mb-4 w-full rounded-xl border p-3 text-sm outline-none"
+                style={{
+                  backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                  color: THEME.fg,
+                }}
+              />
+              <div data-canvas-id="info-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="info-modal-cancel-btn"
+                  onClick={() => setIsInfoModalOpen(false)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  data-canvas-id="info-modal-save-btn"
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  Сохранить
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {(cancelModalItem || isCancelAddMode) && (
+          <div
+            data-canvas-id="cancel-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="cancel-modal-form"
+              onSubmit={handleSaveCancelModal}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="cancel-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="cancel-modal-title-group">
+                  <h3 data-canvas-id="cancel-modal-title" className="text-base font-bold">
+                    {isCancelAddMode ? 'Добавить расшифровку отмены' : 'Редактировать расшифровку'}
+                  </h3>
+                  <p
+                    data-canvas-id="cancel-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="cancel-modal-close-btn"
+                  onClick={() => {
+                    setCancelModalItem(null);
+                    setIsCancelAddMode(false);
+                  }}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="cancel-modal-field-category" className="mb-4">
+                <label
+                  data-canvas-id="cancel-modal-label-category"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  В какой колонке оставить?
+                </label>
+                <div data-canvas-id="cancel-modal-category-grid" className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    data-canvas-id="cancel-modal-cat-passport"
+                    onClick={() => setCancelModalCategory('passport')}
+                    className="rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: cancelModalCategory === 'passport' ? THEME.primary : THEME.lane,
+                      borderColor: cancelModalCategory === 'passport' ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                      color: cancelModalCategory === 'passport' ? THEME.primaryFg : THEME.fg,
+                    }}
+                  >
+                    Паспортные данные
+                  </button>
+                  <button
+                    type="button"
+                    data-canvas-id="cancel-modal-cat-additional"
+                    onClick={() => setCancelModalCategory('additional')}
+                    className="rounded-xl border px-3 py-2 text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: cancelModalCategory === 'additional' ? THEME.primary : THEME.lane,
+                      borderColor: cancelModalCategory === 'additional' ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.12)'),
+                      color: cancelModalCategory === 'additional' ? THEME.primaryFg : THEME.fg,
+                    }}
+                  >
+                    Дополнительный документ
+                  </button>
+                </div>
+              </div>
+
+              <div data-canvas-id="cancel-modal-field-text" className="mb-4">
+                <label
+                  data-canvas-id="cancel-modal-label-text"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст расшифровки
+                </label>
+                <textarea
+                  data-canvas-id="cancel-modal-input-text"
+                  value={cancelModalText}
+                  onChange={(e) => setCancelModalText(e.target.value)}
+                  required
+                  rows={4}
+                  className="w-full rounded-xl border p-3 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="cancel-modal-field-tag" className="mb-5">
+                <label
+                  data-canvas-id="cancel-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Теги (через запятую)
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="cancel-modal-input-tag"
+                  value={cancelModalTag}
+                  onChange={(e) => setCancelModalTag(e.target.value)}
+                  placeholder="Например: паспорт, МК, селфи…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {cancelAvailableTags.length > 0 && (
+                  <div
+                    data-canvas-id="cancel-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {cancelAvailableTags.map((t) => {
+                      const currentTags = cancelModalTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`cancel-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setCancelModalTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span>{renderTagWithFlag(t.name)}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div data-canvas-id="cancel-modal-footer" className="flex items-center justify-between gap-2">
+                {!isCancelAddMode && cancelModalItem ? (
+                  <button
+                    type="button"
+                    data-canvas-id="cancel-modal-delete-btn"
+                    onClick={() => setCancelDeletingItem(cancelModalItem)}
+                    className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-colors"
+                    style={{
+                      backgroundColor: THEME.status.danger.bg,
+                      color: THEME.status.danger.fg,
+                    }}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Удалить</span>
+                  </button>
+                ) : (
+                  <span data-canvas-id="cancel-modal-spacer" />
+                )}
+                <div data-canvas-id="cancel-modal-footer-actions" className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-canvas-id="cancel-modal-cancel-btn"
+                    onClick={() => {
+                      setCancelModalItem(null);
+                      setIsCancelAddMode(false);
+                    }}
+                    className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                    style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    data-canvas-id="cancel-modal-save-btn"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold"
+                    style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                  >
+                    {isCancelAddMode ? 'Создать' : 'Сохранить'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {cancelDeletingItem && (
+          <div
+            data-canvas-id="cancel-delete-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <div
+              data-canvas-id="cancel-delete-modal"
+              className="w-full max-w-md rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="cancel-delete-modal-header" className="mb-2 flex items-center justify-between">
+                <h3 data-canvas-id="cancel-delete-modal-title" className="text-base font-bold">
+                  Удалить расшифровку?
+                </h3>
+                <button
+                  type="button"
+                  data-canvas-id="cancel-delete-modal-close-btn"
+                  onClick={() => setCancelDeletingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p data-canvas-id="cancel-delete-modal-desc" className="mb-5 text-sm" style={{ color: THEME.mutedText }}>
+                Эта расшифровка будет удалена из списка.
+              </p>
+              <div data-canvas-id="cancel-delete-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="cancel-delete-modal-cancel-btn"
+                  onClick={() => setCancelDeletingItem(null)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  data-canvas-id="cancel-delete-modal-confirm-btn"
+                  onClick={handleConfirmDeleteCancel}
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: THEME.status.danger.fg,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  Удалить
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isNonresAddOpen && (
+          <div
+            data-canvas-id="nonres-add-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="nonres-add-modal-form"
+              onSubmit={handleCreateNonresTemplate}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="nonres-add-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="nonres-add-modal-title-group">
+                  <h3 data-canvas-id="nonres-add-modal-title" className="text-base font-bold">
+                    Новый шаблон (нерезиденты)
+                  </h3>
+                  <p
+                    data-canvas-id="nonres-add-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="nonres-add-modal-close-btn"
+                  onClick={() => setIsNonresAddOpen(false)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="nonres-add-modal-field-title" className="mb-4">
+                <label
+                  data-canvas-id="nonres-add-modal-label-title"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Название шаблона
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="nonres-add-modal-input-title"
+                  value={nonresAddTitle}
+                  onChange={(e) => setNonresAddTitle(e.target.value)}
+                  required
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="nonres-add-modal-field-body" className="mb-4">
+                <label
+                  data-canvas-id="nonres-add-modal-label-body"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст ответа
+                </label>
+                <textarea
+                  data-canvas-id="nonres-add-modal-input-body"
+                  value={nonresAddBody}
+                  onChange={(e) => setNonresAddBody(e.target.value)}
+                  required
+                  rows={6}
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="nonres-add-modal-field-tag" className="mb-4">
+                <label
+                  data-canvas-id="nonres-add-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Скрытый тег для поиска
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="nonres-add-modal-input-tag"
+                  value={nonresAddTag}
+                  onChange={(e) => setNonresAddTag(e.target.value)}
+                  placeholder="Например: Узбекистан, Кыргызстан, ВНЖ…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {nonresAvailableTags.length > 0 && (
+                  <div
+                    data-canvas-id="nonres-add-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {nonresAvailableTags.map((t) => {
+                      const currentTags = nonresAddTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`nonres-add-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setNonresAddTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span data-canvas-id={`nonres-add-modal-tag-suggestion-${slug}-label`}>
+                            {renderTagWithFlag(t.name)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div data-canvas-id="nonres-add-modal-field-color" className="mb-4">
+                <label
+                  data-canvas-id="nonres-add-modal-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет шаблона
+                </label>
+                <div data-canvas-id="nonres-add-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="nonres-add-modal-color-none"
+                    onClick={() => setNonresAddColor('')}
+                    className="rounded-lg border px-2 py-1 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: !nonresAddColor ? THEME.lane : THEME.card,
+                      borderColor: !nonresAddColor ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  >
+                    Без цвета
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = nonresAddColor === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`nonres-add-modal-color-${c.id}`}
+                        onClick={() => setNonresAddColor(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.dot }} />
+                        <span>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="nonres-add-modal-field-new" className="mb-5">
+                <label
+                  data-canvas-id="nonres-add-modal-new-label"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: nonresAddIsNew ? 'rgba(34, 197, 94, 0.12)' : (isDark ? '#0F172A' : '#FFFFFF'),
+                    borderColor: nonresAddIsNew ? '#22C55E' : (isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)'),
+                    color: THEME.fg,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    data-canvas-id="nonres-add-modal-new-checkbox"
+                    checked={nonresAddIsNew}
+                    onChange={(e) => setNonresAddIsNew(e.target.checked)}
+                    className="h-4 w-4 accent-green-500"
+                  />
+                  <span>Новый шаблон</span>
+                </label>
+              </div>
+
+              <div data-canvas-id="nonres-add-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="nonres-add-modal-cancel-btn"
+                  onClick={() => setIsNonresAddOpen(false)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  data-canvas-id="nonres-add-modal-save-btn"
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  Создать
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {nonresEditingItem && (
+          <div
+            data-canvas-id="nonres-edit-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="nonres-edit-modal-form"
+              onSubmit={handleSaveNonresEdit}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="nonres-edit-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="nonres-edit-modal-title-group">
+                  <h3 data-canvas-id="nonres-edit-modal-title" className="text-base font-bold">
+                    Редактировать шаблон (нерезиденты)
+                  </h3>
+                  <p
+                    data-canvas-id="nonres-edit-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="nonres-edit-modal-close-btn"
+                  onClick={() => setNonresEditingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="nonres-edit-modal-field-title" className="mb-4">
+                <label
+                  data-canvas-id="nonres-edit-modal-label-title"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Название шаблона
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="nonres-edit-modal-input-title"
+                  value={nonresEditTitle}
+                  onChange={(e) => setNonresEditTitle(e.target.value)}
+                  required
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="nonres-edit-modal-field-body" className="mb-4">
+                <label
+                  data-canvas-id="nonres-edit-modal-label-body"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст ответа
+                </label>
+                <textarea
+                  data-canvas-id="nonres-edit-modal-input-body"
+                  value={nonresEditBody}
+                  onChange={(e) => setNonresEditBody(e.target.value)}
+                  required
+                  rows={6}
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="nonres-edit-modal-field-tag" className="mb-4">
+                <label
+                  data-canvas-id="nonres-edit-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Скрытый тег для поиска
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="nonres-edit-modal-input-tag"
+                  value={nonresEditTag}
+                  onChange={(e) => setNonresEditTag(e.target.value)}
+                  placeholder="Например: Узбекистан, Кыргызстан, ВНЖ…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {nonresAvailableTags.length > 0 && (
+                  <div
+                    data-canvas-id="nonres-edit-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {nonresAvailableTags.map((t) => {
+                      const currentTags = nonresEditTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`nonres-edit-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setNonresEditTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span data-canvas-id={`nonres-edit-modal-tag-suggestion-${slug}-label`}>
+                            {renderTagWithFlag(t.name)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {nonresEditTag.trim() && (
+                <div data-canvas-id="nonres-edit-modal-tag-color-section" className="mb-4">
+                  <label
+                    data-canvas-id="nonres-edit-modal-tag-color-label"
+                    className="mb-1.5 block text-xs font-semibold"
+                    style={{ color: THEME.mutedText }}
+                  >
+                    Цвет тега в фильтрах
+                  </label>
+                  <div data-canvas-id="nonres-edit-modal-tag-color-list" className="flex flex-col gap-2">
+                    {nonresEditTag
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                      .map((tagName) => {
+                        const currentTagColor = tagColorsMap[tagName] || '';
+                        const slug = encodeURIComponent(tagName);
+                        return (
+                          <div
+                            key={tagName}
+                            data-canvas-id={`nonres-edit-modal-tag-color-row-${slug}`}
+                            className="flex flex-wrap items-center gap-1.5"
+                          >
+                            <span
+                              data-canvas-id={`nonres-edit-modal-tag-color-name-${slug}`}
+                              className="mr-1 text-xs font-semibold"
+                              style={{ color: THEME.fg }}
+                            >
+                              {tagName}:
+                            </span>
+                            <button
+                              type="button"
+                              data-canvas-id={`nonres-edit-modal-tag-color-${slug}-none`}
+                              onClick={() => handleSetTagColor(tagName, '')}
+                              className="rounded-lg border px-2 py-0.5 text-[11px] font-medium"
+                              style={{
+                                backgroundColor: !currentTagColor ? THEME.lane : THEME.card,
+                                borderColor: !currentTagColor ? THEME.primary : (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15, 23, 42, 0.15)'),
+                                color: THEME.fg,
+                              }}
+                            >
+                              Сброс
+                            </button>
+                            {TEMPLATE_COLORS.map((c) => {
+                              const selected = currentTagColor === c.id;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  data-canvas-id={`nonres-edit-modal-tag-color-${slug}-${c.id}`}
+                                  onClick={() => handleSetTagColor(tagName, c.id)}
+                                  title={c.label}
+                                  className="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[11px]"
+                                  style={{
+                                    background: c.bg,
+                                    borderColor: selected ? THEME.fg : c.border,
+                                    boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                                    color: '#0F172A',
+                                  }}
+                                >
+                                  <span
+                                    data-canvas-id={`nonres-edit-modal-tag-color-${slug}-${c.id}-dot`}
+                                    className="h-2.5 w-2.5 rounded-full"
+                                    style={{ background: c.dot }}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              <div data-canvas-id="nonres-edit-modal-field-color" className="mb-5">
+                <label
+                  data-canvas-id="nonres-edit-modal-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет шаблона
+                </label>
+                <div data-canvas-id="nonres-edit-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="nonres-edit-modal-color-none"
+                    onClick={() => setNonresEditColor('')}
+                    className="rounded-lg border px-2 py-1 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: !nonresEditColor ? THEME.lane : THEME.card,
+                      borderColor: !nonresEditColor ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  >
+                    Без цвета
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = nonresEditColor === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`nonres-edit-modal-color-${c.id}`}
+                        onClick={() => setNonresEditColor(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.dot }} />
+                        <span>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="nonres-edit-modal-field-new" className="mb-5">
+                <label
+                  data-canvas-id="nonres-edit-modal-new-label"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: nonresEditIsNew ? 'rgba(34, 197, 94, 0.12)' : (isDark ? '#0F172A' : '#FFFFFF'),
+                    borderColor: nonresEditIsNew ? '#22C55E' : (isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)'),
+                    color: THEME.fg,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    data-canvas-id="nonres-edit-modal-new-checkbox"
+                    checked={nonresEditIsNew}
+                    onChange={(e) => setNonresEditIsNew(e.target.checked)}
+                    className="h-4 w-4 accent-green-500"
+                  />
+                  <span data-canvas-id="nonres-edit-modal-new-text">Новый шаблон</span>
+                </label>
+              </div>
+
+              <div data-canvas-id="nonres-edit-modal-footer" className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="nonres-edit-modal-delete-btn"
+                  onClick={() => setNonresDeletingItem(nonresEditingItem)}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: THEME.status.danger.bg,
+                    color: THEME.status.danger.fg,
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Удалить</span>
+                </button>
+                <div data-canvas-id="nonres-edit-modal-footer-actions" className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-canvas-id="nonres-edit-modal-cancel-btn"
+                    onClick={() => setNonresEditingItem(null)}
+                    className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                    style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    data-canvas-id="nonres-edit-modal-save-btn"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold"
+                    style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                  >
+                    Сохранить
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {nonresDeletingItem && (
+          <div
+            data-canvas-id="nonres-delete-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <div
+              data-canvas-id="nonres-delete-modal"
+              className="w-full max-w-md rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="nonres-delete-modal-header" className="mb-2 flex items-center justify-between">
+                <h3 data-canvas-id="nonres-delete-modal-title" className="text-base font-bold">
+                  Удалить шаблон?
+                </h3>
+                <button
+                  type="button"
+                  data-canvas-id="nonres-delete-modal-close-btn"
+                  onClick={() => setNonresDeletingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p data-canvas-id="nonres-delete-modal-desc" className="mb-5 text-sm" style={{ color: THEME.mutedText }}>
+                Шаблон «{nonresDeletingItem.title}» будет удалён.
+              </p>
+              <div data-canvas-id="nonres-delete-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="nonres-delete-modal-cancel-btn"
+                  onClick={() => setNonresDeletingItem(null)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  data-canvas-id="nonres-delete-modal-confirm-btn"
+                  onClick={handleConfirmDeleteNonres}
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: THEME.status.danger.fg,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  Удалить
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+export default App;
