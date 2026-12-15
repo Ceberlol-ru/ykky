@@ -261,12 +261,20 @@ function getSavedTheme() {
 }
 
 function App({ data, updateItem, deleteItem, insertItem, followLink }) {
-  const [isDark, setIsDark] = useState(() => getSavedTheme());
+   const [isDark, setIsDark] = useState(() => {
+    try {
+      const saved = localStorage.getItem('yukki_theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+    } catch {}
+    return getSavedTheme();
+  });
 
   const THEME = isDark ? DARK_THEME : LIGHT_THEME;
 
   const handleThemeChange = (nextDark) => {
     setIsDark(nextDark);
+    try { localStorage.setItem('yukki_theme', nextDark ? 'dark' : 'light'); } catch {}
   };
 
   const [activeTab, setActiveTab] = useState('templates');
@@ -340,9 +348,35 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const canDelete = typeof deleteItem === 'function';
 
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
-  const [isCompactMode, setIsCompactMode] = useState(false);
-  const [favoriteIds, setFavoriteIds] = useState([]);
-  const [usageCounts, setUsageCounts] = useState({});
+  const [isCompactMode, setIsCompactMode] = useState(() => {
+    try { return localStorage.getItem('yukki_compact') === 'true'; } catch { return false; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('yukki_compact', String(isCompactMode)); } catch {}
+  }, [isCompactMode]);
+
+  const [favoriteIds, setFavoriteIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('yukki_favorites_v1');
+      return saved ? JSON.parse(saved) : [];
+    } catch { return []; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('yukki_favorites_v1', JSON.stringify(favoriteIds)); } catch {}
+  }, [favoriteIds]);
+
+  const [usageCounts, setUsageCounts] = useState(() => {
+    try {
+      const saved = localStorage.getItem('yukki_usage_v1');
+      return saved ? JSON.parse(saved) : {};
+    } catch { return {}; }
+  });
+
+  useEffect(() => {
+    try { localStorage.setItem('yukki_usage_v1', JSON.stringify(usageCounts)); } catch {}
+  }, [usageCounts]);
   const [isSortMode, setIsSortMode] = useState(false);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [selectedBulkIds, setSelectedBulkIds] = useState([]);
