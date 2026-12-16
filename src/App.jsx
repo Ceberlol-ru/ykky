@@ -284,7 +284,7 @@ function AutoFitTitle({ text, query, renderHighlighted, className, style, canvas
       el.style.fontSize = "";
       const computed = parseFloat(window.getComputedStyle(el).fontSize) || 13.5;
       let size = computed;
-      while (el.scrollWidth > el.clientWidth + 1 && size > 8.5) {
+      while (el.scrollWidth > el.clientWidth && size > 8.5) {
         size -= 0.5;
         el.style.fontSize = size + "px";
       }
@@ -299,7 +299,7 @@ function AutoFitTitle({ text, query, renderHighlighted, className, style, canvas
       ref={ref}
       data-canvas-id={canvasId}
       title={text}
-      className={`${className} whitespace-nowrap overflow-hidden block min-w-0 flex-1`}
+      className={`${className} whitespace-nowrap overflow-hidden block min-w-0 flex-1 pr-1`}
       style={style}
     >
       {renderHighlighted(text, query)}
