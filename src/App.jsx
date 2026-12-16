@@ -6390,8 +6390,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
               <div className="mt-3.5 border-t pt-2.5 text-[11px]"
                 style={{ borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.1)", color: THEME.mutedText }}>
                 По всем вопросам и предложениям новых шаблонов:{" "}
-                <a href="https://https://google.com@web-zaim.ru"
-                  target="_blank" rel="noopener noreferrer"
+                <a href="https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru" target="_blank" rel="noopener noreferrer"
                   className="font-semibold underline" style={{ color: THEME.primary }}>
                   Григорьев Сергей Юрьевич
                 </a>
