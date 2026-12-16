@@ -2590,7 +2590,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                   <div data-canvas-id={`macro-card-${item.id}-top`}>
                     <div
                       data-canvas-id={`macro-card-${item.id}-header`}
-                      className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
+                      className="mb-1.5 flex min-h-[26px] items-center justify-between gap-1.5 border-b pb-1.5"
                       style={{ borderColor: cardInnerBorder }}
                     >
                       <div data-canvas-id={`macro-card-${item.id}-title-wrap`} className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -2897,7 +2897,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                       <div data-canvas-id={`nonres-card-${item.id}-top`}>
                         <div
                           data-canvas-id={`nonres-card-${item.id}-header`}
-                          className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
+                          className="mb-1.5 flex min-h-[26px] items-center justify-between gap-1.5 border-b pb-1.5"
                           style={{ borderColor: cardInnerBorder }}
                         >
                           <div data-canvas-id={`nonres-card-${item.id}-title-wrap`} className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -3204,7 +3204,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                       <div data-canvas-id={`lite-card-${item.id}-top`}>
                         <div
                           data-canvas-id={`lite-card-${item.id}-header`}
-                          className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
+                          className="mb-1.5 flex min-h-[26px] items-center justify-between gap-1.5 border-b pb-1.5"
                           style={{ borderColor: cardInnerBorder }}
                         >
                           <div data-canvas-id={`lite-card-${item.id}-title-wrap`} className="flex min-w-0 flex-1 items-center gap-1.5">
