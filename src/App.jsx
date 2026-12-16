@@ -2597,13 +2597,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                         {isSortMode && (
                           <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
                         )}
-                        <h2
-                          data-canvas-id={`macro-card-${item.id}-title`}
-className={`${gridCols >= 7 ? 'text-[13.5px] min-[2000px]:text-[15.5px]' : 'text-[15px] min-[2000px]:text-[17px]'} font-bold leading-snug`}
-                          style={{ color: cardTitleColor }}
-                        >
-                          {renderHighlighted(item.title, searchQuery)}
-                        </h2>
+                        <AutoFitTitle canvasId={"macro-card-"+item.id+"-title"} text={item.title} query={searchQuery} renderHighlighted={renderHighlighted} gridCols={gridCols} className={(gridCols >= 7 ? "text-[13.5px] min-[2000px]:text-[15.5px]" : "text-[15px] min-[2000px]:text-[17px]") + " font-bold leading-snug"} style={{ color: cardTitleColor }} />
                       </div>
 
                       {isBulkMode ? (
@@ -2910,13 +2904,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                             {isSortMode && (
                               <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
                             )}
-                            <h2
-                              data-canvas-id={`nonres-card-${item.id}-title`}
-className={`${gridCols >= 7 ? 'text-[13.5px] min-[2000px]:text-[15.5px]' : 'text-[15px] min-[2000px]:text-[17px]'} font-bold leading-snug`}
-                              style={{ color: cardTitleColor }}
-                            >
-                              {renderHighlighted(item.title, nonresSearchQuery)}
-                            </h2>
+                            <AutoFitTitle canvasId={"nonres-card-"+item.id+"-title"} text={item.title} query={nonresSearchQuery} renderHighlighted={renderHighlighted} gridCols={gridCols} className={(gridCols >= 7 ? "text-[13.5px] min-[2000px]:text-[15.5px]" : "text-[15px] min-[2000px]:text-[17px]") + " font-bold leading-snug"} style={{ color: cardTitleColor }} />
                           </div>
 
                           {isBulkMode ? (
@@ -3223,13 +3211,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                             {isSortMode && (
                               <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
                             )}
-                            <h2
-                              data-canvas-id={`lite-card-${item.id}-title`}
-className={`${gridCols >= 7 ? 'text-[13.5px] min-[2000px]:text-[15.5px]' : 'text-[15px] min-[2000px]:text-[17px]'} font-bold leading-snug`}
-                              style={{ color: cardTitleColor }}
-                            >
-                              {renderHighlighted(item.title, liteSearchQuery)}
-                            </h2>
+                            <AutoFitTitle canvasId={"lite-card-"+item.id+"-title"} text={item.title} query={liteSearchQuery} renderHighlighted={renderHighlighted} gridCols={gridCols} className={(gridCols >= 7 ? "text-[13.5px] min-[2000px]:text-[15.5px]" : "text-[15px] min-[2000px]:text-[17px]") + " font-bold leading-snug"} style={{ color: cardTitleColor }} />
                           </div>
 
                           {isBulkMode ? (
