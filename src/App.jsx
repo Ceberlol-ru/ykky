@@ -1686,9 +1686,9 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
               data-canvas-id="header-copy-hint"
               className="flex items-center justify-center rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-sm"
               style={{
-                backgroundColor: '#1E293B',
+                backgroundColor: isDark ? '#1E293B' : THEME.lane,
                 borderColor: THEME.primary,
-                color: '#FFFFFF',
+                color: isDark ? '#FFFFFF' : THEME.fg,
               }}
             >
               <span data-canvas-id="header-copy-hint-text">
