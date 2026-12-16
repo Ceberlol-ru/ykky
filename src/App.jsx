@@ -714,13 +714,6 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
       localStorage.setItem('yukki_grid_cols', String(cols));
     } catch {}
   };
-    const serializedMeta = META_PREFIX + JSON.stringify(nextMetaMap);
-    if (metaRowIndex !== null && updateItem) {
-      updateItem(sheetRange.index_, metaRowIndex, [serializedMeta]);
-    } else if (insertItem) {
-      insertItem(sheetRange.index_, undefined, [serializedMeta]);
-    }
-  };
 
   const handleDropTemplate = (targetId) => {
     if (!draggedItemId || draggedItemId === targetId || !sheetRange) return;
@@ -1547,7 +1540,8 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
                   </span>
                 </button>
 
-                </>
+                
+              </>
             )}
 
             <div
