@@ -346,13 +346,6 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     freq: "до 7 самых частых шаблонов поднимаются вверх (сброс кнопкой 🔥).",
     tags: "переключайтесь между разделами и фильтруйте ответы по тегам."
   };
-  const onboardingTexts = useMemo(() => {
-    try {
-      if (headerInfoText && headerInfoText.startsWith("{"))
-        return { ...DEFAULT_ONBOARDING_TEXTS, ...JSON.parse(headerInfoText) };
-    } catch {}
-    return DEFAULT_ONBOARDING_TEXTS;
-  }, [headerInfoText]);
   const openOnboardingManual = () => {
     setOnboardingSecondsLeft(15); setOnboardingPaused(false);
     setIsEditingOnboarding(false); setOnboardingFading(true);
@@ -755,6 +748,14 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
       liteRowIndex: foundLiteRowIndex,
     };
   }, [rows]);
+
+  const onboardingTexts = useMemo(() => {
+    try {
+      if (headerInfoText && headerInfoText.startsWith("{"))
+        return { ...DEFAULT_ONBOARDING_TEXTS, ...JSON.parse(headerInfoText) };
+    } catch {}
+    return DEFAULT_ONBOARDING_TEXTS;
+  }, [headerInfoText]);
 
   const availableTags = useMemo(() => {
     const counts = new Map();
