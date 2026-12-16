@@ -331,6 +331,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const [infoDraftText, setInfoDraftText] = useState('');
 
   const [cancelToastVisible, setCancelToastVisible] = useState(false);
+  const [cancelToastFading, setCancelToastFading] = useState(false);
   const [cancelSearchQuery, setCancelSearchQuery] = useState('');
   const [cancelSelectedTag, setCancelSelectedTag] = useState('ALL');
   const [cancelCopiedId, setCancelCopiedId] = useState(null);
@@ -396,10 +397,15 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
 
   useEffect(() => {
     setCancelToastVisible(true);
-    const timer = setTimeout(() => {
-      setCancelToastVisible(false);
-    }, 5500);
-    return () => clearTimeout(timer);
+    setCancelToastFading(true);
+    const raf = requestAnimationFrame(() => setCancelToastFading(false));
+    const fadeTimer = setTimeout(() => setCancelToastFading(true), 5000);
+    const hideTimer = setTimeout(() => setCancelToastVisible(false), 5500);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
   }, [activeTab]);
 
   const sheetRange = data && data[0] ? data[0] : null;
@@ -1684,13 +1690,14 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
           {cancelToastVisible && (
             <div
               data-canvas-id="header-copy-hint"
-              className="flex items-center justify-center rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-sm"
+              className={"flex items-center justify-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-semibold shadow-sm transition-all duration-500 " + (cancelToastFading ? "opacity-0 -translate-y-1 pointer-events-none" : "opacity-100 translate-y-0")}
               style={{
-                backgroundColor: isDark ? '#1E293B' : THEME.lane,
+                backgroundColor: isDark ? "#1E293B" : THEME.lane,
                 borderColor: THEME.primary,
-                color: isDark ? '#FFFFFF' : THEME.fg,
+                color: isDark ? "#FFFFFF" : THEME.fg,
               }}
             >
+              <Copy className="h-4 w-4 shrink-0" style={{ color: THEME.primary }} />
               <span data-canvas-id="header-copy-hint-text">
                 Скопировать текст можно с помощью нажатия на ячейку
               </span>
@@ -2778,7 +2785,6 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                   color: THEME.mutedText,
                 }}
               >
-                <Flame className="h-3.5 w-3.5" style={{ color: "#F97316" }} />
                 <span>Сбросить 🔥</span>
               </button>
             )}
@@ -3102,7 +3108,6 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   color: THEME.mutedText,
                 }}
               >
-                <Flame className="h-3.5 w-3.5" style={{ color: "#F97316" }} />
                 <span>Сбросить 🔥</span>
               </button>
             )}
@@ -3426,7 +3431,6 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   color: THEME.mutedText,
                 }}
               >
-                <Flame className="h-3.5 w-3.5" style={{ color: "#F97316" }} />
                 <span>Сбросить 🔥</span>
               </button>
             )}
