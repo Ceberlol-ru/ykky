@@ -6339,15 +6339,15 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   </div>
                   <div className="flex items-start gap-2.5">
                     <div className="mt-0.5 inline-flex shrink-0 rounded-lg border p-0.5"
-                      style={{ backgroundColor: THEME.lane }}>
+                      style={{ backgroundColor: isDark ? "rgba(15,23,42,0.75)" : "#F1F5F9", borderColor: isDark ? "rgba(255,255,255,0.22)" : "#CBD5E1" }}>
                       <button type="button" onClick={() => handleThemeChange(false)}
-                        className="rounded-md p-1"
-                        style={{ backgroundColor: !isDark ? THEME.card : "transparent", color: "#EAB308" }}>
+                        className="rounded-md p-1 transition-all"
+                        style={{ backgroundColor: !isDark ? "#FFFFFF" : "transparent", color: !isDark ? "#D97706" : "#94A3B8", boxShadow: !isDark ? "0 1px 2px rgba(0,0,0,0.12)" : "none" }}>
                         <Sun className="h-3.5 w-3.5" />
                       </button>
                       <button type="button" onClick={() => handleThemeChange(true)}
-                        className="rounded-md p-1"
-                        style={{ backgroundColor: isDark ? THEME.card : "transparent", color: "#FDE68A" }}>
+                        className="rounded-md p-1 transition-all"
+                        style={{ backgroundColor: isDark ? "#334155" : "transparent", color: isDark ? "#FDE047" : "#475569", boxShadow: isDark ? "0 1px 2px rgba(0,0,0,0.25)" : "none" }}>
                         <Moon className="h-3.5 w-3.5" />
                       </button>
                     </div>
