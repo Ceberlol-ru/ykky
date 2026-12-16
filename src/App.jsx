@@ -275,6 +275,32 @@ function getSavedTheme() {
   return false;
 }
 
+function AutoFitTitle({ text, query, renderHighlighted, className, style, canvasId }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.fontSize = "";
+    const computed = parseFloat(window.getComputedStyle(el).fontSize) || 13.5;
+    let size = computed;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 9.5) {
+      size -= 0.5;
+      el.style.fontSize = size + "px";
+    }
+  }, [text, query]);
+  return (
+    <h2
+      ref={ref}
+      data-canvas-id={canvasId}
+      title={text}
+      className={`${className} whitespace-nowrap overflow-hidden block w-full`}
+      style={style}
+    >
+      {renderHighlighted(text, query)}
+    </h2>
+  );
+}
+
 function App({ data, updateItem, deleteItem, insertItem, followLink }) {
    const [isDark, setIsDark] = useState(() => {
     try {
@@ -2561,7 +2587,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                       className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
                       style={{ borderColor: cardInnerBorder }}
                     >
-                      <div data-canvas-id={`macro-card-${item.id}-title-wrap`} className="flex flex-wrap items-center gap-1.5">
+                      <div data-canvas-id={`macro-card-${item.id}-title-wrap`} className="flex min-w-0 flex-1 items-center gap-1.5">
                         {isSortMode && (
                           <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
                         )}
@@ -2874,7 +2900,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                           className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
                           style={{ borderColor: cardInnerBorder }}
                         >
-                          <div data-canvas-id={`nonres-card-${item.id}-title-wrap`} className="flex flex-wrap items-center gap-1.5">
+                          <div data-canvas-id={`nonres-card-${item.id}-title-wrap`} className="flex min-w-0 flex-1 items-center gap-1.5">
                             {isSortMode && (
                               <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
                             )}
@@ -3187,7 +3213,7 @@ const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').l
                           className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
                           style={{ borderColor: cardInnerBorder }}
                         >
-                          <div data-canvas-id={`lite-card-${item.id}-title-wrap`} className="flex flex-wrap items-center gap-1.5">
+                          <div data-canvas-id={`lite-card-${item.id}-title-wrap`} className="flex min-w-0 flex-1 items-center gap-1.5">
                             {isSortMode && (
                               <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
                             )}
@@ -3768,7 +3794,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет карточек
                 </label>
-                <div data-canvas-id="bulk-edit-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="bulk-edit-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="bulk-edit-color-keep"
@@ -3884,7 +3910,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   {(activeTab === 'templates' ? availableTags : activeTab === 'nonresidents' ? nonresAvailableTags : liteAvailableTags).length > 0 && (
                     <div
                       data-canvas-id="bulk-edit-tag-suggestions"
-                      className="mt-2 flex flex-wrap items-center gap-1.5"
+                      className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                     >
                       {(activeTab === 'templates' ? availableTags : activeTab === 'nonresidents' ? nonresAvailableTags : liteAvailableTags).map((t) => {
                         const currentTags = bulkTagValue
@@ -4099,7 +4125,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {availableTags.length > 0 && (
                   <div
                     data-canvas-id="add-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {availableTags.map((t) => {
                       const currentTags = addTag
@@ -4145,7 +4171,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет шаблона
                 </label>
-                <div data-canvas-id="add-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="add-modal-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="add-modal-color-none"
@@ -4338,7 +4364,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {availableTags.length > 0 && (
                   <div
                     data-canvas-id="edit-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {availableTags.map((t) => {
                       const currentTags = editTag
@@ -4397,7 +4423,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                           <div
                             key={tagName}
                             data-canvas-id={`edit-modal-tag-color-row-${slug}`}
-                            className="flex flex-wrap items-center gap-1.5"
+                            className="flex min-w-0 flex-1 items-center gap-1.5"
                           >
                             <span
                               data-canvas-id={`edit-modal-tag-color-name-${slug}`}
@@ -4459,7 +4485,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет шаблона
                 </label>
-                <div data-canvas-id="edit-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="edit-modal-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="edit-modal-color-none"
@@ -4791,7 +4817,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {cancelAvailableTags.length > 0 && (
                   <div
                     data-canvas-id="cancel-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {cancelAvailableTags.map((t) => {
                       const currentTags = cancelModalTag
@@ -5035,7 +5061,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {nonresAvailableTags.length > 0 && (
                   <div
                     data-canvas-id="nonres-add-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {nonresAvailableTags.map((t) => {
                       const currentTags = nonresAddTag
@@ -5081,7 +5107,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет шаблона
                 </label>
-                <div data-canvas-id="nonres-add-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="nonres-add-modal-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="nonres-add-modal-color-none"
@@ -5270,7 +5296,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {nonresAvailableTags.length > 0 && (
                   <div
                     data-canvas-id="nonres-edit-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {nonresAvailableTags.map((t) => {
                       const currentTags = nonresEditTag
@@ -5329,7 +5355,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                           <div
                             key={tagName}
                             data-canvas-id={`nonres-edit-modal-tag-color-row-${slug}`}
-                            className="flex flex-wrap items-center gap-1.5"
+                            className="flex min-w-0 flex-1 items-center gap-1.5"
                           >
                             <span
                               data-canvas-id={`nonres-edit-modal-tag-color-name-${slug}`}
@@ -5391,7 +5417,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет шаблона
                 </label>
-                <div data-canvas-id="nonres-edit-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="nonres-edit-modal-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="nonres-edit-modal-color-none"
@@ -5651,7 +5677,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {liteAvailableTags.length > 0 && (
                   <div
                     data-canvas-id="lite-add-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {liteAvailableTags.map((t) => {
                       const currentTags = liteAddTag
@@ -5697,7 +5723,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет шаблона
                 </label>
-                <div data-canvas-id="lite-add-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="lite-add-modal-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="lite-add-modal-color-none"
@@ -5886,7 +5912,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 {liteAvailableTags.length > 0 && (
                   <div
                     data-canvas-id="lite-edit-modal-tag-suggestions"
-                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                    className="mt-2 flex min-w-0 flex-1 items-center gap-1.5"
                   >
                     {liteAvailableTags.map((t) => {
                       const currentTags = liteEditTag
@@ -5945,7 +5971,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                           <div
                             key={tagName}
                             data-canvas-id={`lite-edit-modal-tag-color-row-${slug}`}
-                            className="flex flex-wrap items-center gap-1.5"
+                            className="flex min-w-0 flex-1 items-center gap-1.5"
                           >
                             <span
                               data-canvas-id={`lite-edit-modal-tag-color-name-${slug}`}
@@ -6007,7 +6033,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                 >
                   Цвет шаблона
                 </label>
-                <div data-canvas-id="lite-edit-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                <div data-canvas-id="lite-edit-modal-color-grid" className="flex min-w-0 flex-1 items-center gap-1.5">
                   <button
                     type="button"
                     data-canvas-id="lite-edit-modal-color-none"
