@@ -331,6 +331,21 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const [nonresAddColor, setNonresAddColor] = useState('');
   const [nonresAddIsNew, setNonresAddIsNew] = useState(true);
   const [nonresDeletingItem, setNonresDeletingItem] = useState(null);
+  const [liteSearchQuery, setLiteSearchQuery] = useState('');
+  const [liteSelectedTag, setLiteSelectedTag] = useState('ALL');
+  const [liteEditingItem, setLiteEditingItem] = useState(null);
+  const [liteEditTitle, setLiteEditTitle] = useState('');
+  const [liteEditBody, setLiteEditBody] = useState('');
+  const [liteEditTag, setLiteEditTag] = useState('');
+  const [liteEditColor, setLiteEditColor] = useState('');
+  const [liteEditIsNew, setLiteEditIsNew] = useState(false);
+  const [isLiteAddOpen, setIsLiteAddOpen] = useState(false);
+  const [liteAddTitle, setLiteAddTitle] = useState('');
+  const [liteAddBody, setLiteAddBody] = useState('');
+  const [liteAddTag, setLiteAddTag] = useState('');
+  const [liteAddColor, setLiteAddColor] = useState('');
+  const [liteAddIsNew, setLiteAddIsNew] = useState(true);
+  const [liteDeletingItem, setLiteDeletingItem] = useState(null);
 
   useEffect(() => {
     setCancelToastVisible(true);
@@ -440,9 +455,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     tagColorsRowIndex,
     cancelReasons,
     cancelRowIndex,
-    nonresTemplates,
-    nonresRowIndex,
-  } = useMemo(() => {
+    nonresTemplates, nonresRowIndex, liteTemplates, liteRowIndex } = useMemo(() => {
     const parsed = [];
     const blockList = [];
     let foundMetaMap = {};
@@ -461,6 +474,8 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
       isNew: false,
     }));
     let foundNonresRowIndex = null;
+    let foundLiteTemplates = DEFAULT_LITE_TEMPLATES.map((t) => ({ ...t, title: normalizeSelfie(t.title), body: normalizeSelfie(t.body), newCreatedAt: null, isNew: false }));
+    let foundLiteRowIndex = null;
 
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -502,20 +517,22 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
             foundNonresTemplates = parsedNonres.map((t) => {
               const newCreatedAt = typeof t.newCreatedAt === 'number' ? t.newCreatedAt : null;
               const isNew = newCreatedAt !== null && Date.now() - newCreatedAt < NEW_BADGE_DURATION_MS;
-              return {
-                ...t,
-                title: normalizeSelfie(t.title || ''),
-                body: normalizeSelfie(t.body || ''),
-                tag: typeof t.tag === 'string' ? t.tag : '',
-                color: typeof t.color === 'string' ? t.color : '',
-                newCreatedAt,
-                isNew,
-              };
+              return { ...t, title: normalizeSelfie(t.title || ''), body: normalizeSelfie(t.body || ''), tag: typeof t.tag === 'string' ? t.tag : '', color: typeof t.color === 'string' ? t.color : '', newCreatedAt, isNew };
             });
           }
-        } catch {
-          // keep default
-        }
+        } catch {}
+      } else if (cell.startsWith(LITE_PREFIX)) {
+        foundLiteRowIndex = r.index_;
+        try {
+          const parsedLite = JSON.parse(cell.slice(LITE_PREFIX.length));
+          if (Array.isArray(parsedLite)) {
+            foundLiteTemplates = parsedLite.map((t) => {
+              const newCreatedAt = typeof t.newCreatedAt === 'number' ? t.newCreatedAt : null;
+              const isNew = newCreatedAt !== null && Date.now() - newCreatedAt < NEW_BADGE_DURATION_MS;
+              return { ...t, title: normalizeSelfie(t.title || ''), body: normalizeSelfie(t.body || ''), tag: typeof t.tag === 'string' ? t.tag : '', color: typeof t.color === 'string' ? t.color : '', newCreatedAt, isNew };
+            });
+          }
+        } catch {}
       }
     }
 
@@ -536,7 +553,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
           hRow[0].startsWith(INFO_PREFIX) ||
           hRow[0].startsWith(TAG_COLORS_PREFIX) ||
           hRow[0].startsWith(CANCEL_PREFIX) ||
-          hRow[0].startsWith(NONRES_PREFIX))
+          hRow[0].startsWith(NONRES_PREFIX) || hRow[0].startsWith(LITE_PREFIX))
       ) {
         continue;
       }
@@ -602,9 +619,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
       tagColorsRowIndex: foundTagColorsRowIndex,
       cancelReasons: foundCancelReasons,
       cancelRowIndex: foundCancelRowIndex,
-      nonresTemplates: foundNonresTemplates,
-      nonresRowIndex: foundNonresRowIndex,
-    };
+      nonresTemplates: foundNonresTemplates, nonresRowIndex: foundNonresRowIndex, liteTemplates: foundLiteTemplates, liteRowIndex: foundLiteRowIndex };
   }, [rows]);
 
   const availableTags = useMemo(() => {
@@ -747,10 +762,20 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     const toIdx = nonresTemplates.findIndex((t) => t.id === targetId);
     if (fromIdx === -1 || toIdx === -1) return;
     const nextList = [...nonresTemplates];
-    const temp = nextList[fromIdx];
-    nextList[fromIdx] = nextList[toIdx];
-    nextList[toIdx] = temp;
+    [nextList[fromIdx], nextList[toIdx]] = [nextList[toIdx], nextList[fromIdx]];
     persistNonresTemplates(nextList);
+    setDraggedItemId(null);
+    setDragOverItemId(null);
+  };
+
+  const handleDropLite = (targetId) => {
+    if (!draggedItemId || draggedItemId === targetId) return;
+    const fromIdx = liteTemplates.findIndex((t) => t.id === draggedItemId);
+    const toIdx = liteTemplates.findIndex((t) => t.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+    const nextList = [...liteTemplates];
+    [nextList[fromIdx], nextList[toIdx]] = [nextList[toIdx], nextList[fromIdx]];
+    persistLiteTemplates(nextList);
     setDraggedItemId(null);
     setDragOverItemId(null);
   };
@@ -1230,6 +1255,99 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     setNonresDeletingItem(null);
   };
 
+    const liteAvailableTags = useMemo(() => {
+    const counts = new Map();
+    liteTemplates.forEach((item) => {
+      if (!item.tag) return;
+      item.tag.split(',').map((t) => t.trim()).filter(Boolean).forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
+    });
+    return Array.from(counts.entries()).map(([name, count]) => ({ name, count }));
+  }, [liteTemplates]);
+
+  const favoriteLiteCount = useMemo(() => {
+    const favSet = new Set(favoriteIds);
+    return liteTemplates.filter((item) => favSet.has(item.id)).length;
+  }, [liteTemplates, favoriteIds]);
+
+  useEffect(() => {
+    if (liteSelectedTag === '__FAVORITES__' && favoriteLiteCount === 0) setLiteSelectedTag('ALL');
+  }, [liteSelectedTag, favoriteLiteCount]);
+
+  const frequentLiteIds = useMemo(() => {
+    const favSet = new Set(favoriteIds);
+    return liteTemplates.filter((item) => !item.isNew && !favSet.has(item.id) && (usageCounts[item.id] || 0) >= 2).sort((a, b) => (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0)).slice(0, 7).map((item) => item.id);
+  }, [liteTemplates, favoriteIds, usageCounts]);
+
+  const filteredLiteTemplates = useMemo(() => {
+    const q = liteSearchQuery.trim().toLowerCase();
+    const favSet = new Set(favoriteIds);
+    const freqSet = new Set(frequentLiteIds);
+    const matched = liteTemplates.filter((item) => {
+      if (liteSelectedTag === '__FAVORITES__') {
+        if (!favSet.has(item.id)) return false;
+      } else if (liteSelectedTag !== 'ALL') {
+        const itemTags = item.tag ? item.tag.split(',').map((t) => t.trim()).filter(Boolean) : [];
+        if (!itemTags.includes(liteSelectedTag)) return false;
+      }
+      if (!q) return true;
+      return item.title.toLowerCase().includes(q) || item.body.toLowerCase().includes(q) || (item.tag && item.tag.toLowerCase().includes(q));
+    });
+    const usePrioritySort = liteSelectedTag === 'ALL' && !q;
+    return matched.sort((a, b) => {
+      if (a.isNew && b.isNew) return (b.newCreatedAt || 0) - (a.newCreatedAt || 0);
+      if (a.isNew) return -1;
+      if (b.isNew) return 1;
+      if (usePrioritySort) {
+        const aFav = favSet.has(a.id), bFav = favSet.has(b.id);
+        if (aFav !== bFav) return aFav ? -1 : 1;
+        const aFreq = freqSet.has(a.id), bFreq = freqSet.has(b.id);
+        if (aFreq !== bFreq) return aFreq ? -1 : 1;
+        if (aFreq && bFreq) {
+          const diff = (usageCounts[b.id] || 0) - (usageCounts[a.id] || 0);
+          if (diff !== 0) return diff;
+        }
+      }
+      return 0;
+    });
+  }, [liteTemplates, liteSearchQuery, liteSelectedTag, favoriteIds, frequentLiteIds, usageCounts]);
+
+  const persistLiteTemplates = (nextList) => {
+    if (!sheetRange) return;
+    const sanitized = nextList.map(({ isNew, ...rest }) => rest);
+    const payload = LITE_PREFIX + JSON.stringify(sanitized);
+    if (liteRowIndex !== null && updateItem) updateItem(sheetRange.index_, liteRowIndex, [payload]);
+    else if (insertItem) insertItem(sheetRange.index_, undefined, [payload]);
+  };
+
+  const openLiteEdit = (item) => {
+    setLiteEditingItem(item); setLiteEditTitle(item.title); setLiteEditBody(item.body);
+    setLiteEditTag(item.tag || ''); setLiteEditColor(item.color || ''); setLiteEditIsNew(Boolean(item.isNew));
+  };
+
+  const handleSaveLiteEdit = (e) => {
+    e.preventDefault();
+    if (!liteEditingItem) return;
+    const nextList = liteTemplates.map((t) => t.id === liteEditingItem.id ? { ...t, title: liteEditTitle.trim(), body: liteEditBody.trim(), tag: liteEditTag.trim(), color: liteEditColor, newCreatedAt: liteEditIsNew ? (t.isNew && t.newCreatedAt ? t.newCreatedAt : Date.now()) : null } : t);
+    persistLiteTemplates(nextList);
+    setLiteEditingItem(null);
+  };
+
+  const handleCreateLiteTemplate = (e) => {
+    e.preventDefault();
+    const titleVal = liteAddTitle.trim(), bodyVal = liteAddBody.trim();
+    if (!titleVal || !bodyVal) return;
+    const newItem = { id: `lite-${Date.now()}`, title: titleVal, body: bodyVal, tag: liteAddTag.trim(), color: liteAddColor, ...(liteAddIsNew ? { newCreatedAt: Date.now() } : {}) };
+    persistLiteTemplates([...liteTemplates, newItem]);
+    setLiteAddTitle(''); setLiteAddBody(''); setLiteAddTag(''); setLiteAddColor(''); setLiteAddIsNew(true); setIsLiteAddOpen(false);
+  };
+
+  const handleConfirmDeleteLite = () => {
+    if (!liteDeletingItem) return;
+    persistLiteTemplates(liteTemplates.filter((t) => t.id !== liteDeletingItem.id));
+    if (liteEditingItem && liteEditingItem.id === liteDeletingItem.id) setLiteEditingItem(null);
+    setLiteDeletingItem(null);
+  };
+
   const toggleBulkSelect = (id) => {
     setSelectedBulkIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -1314,8 +1432,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
           tag: nextTag,
         };
       });
-      persistNonresTemplates(nextList);
-    }
+      persistNonresTemplates(nextList); } else if (activeTab === 'lite') { const selectedSet = new Set(selectedBulkIds); const nextList = liteTemplates.map((t) => { if (!selectedSet.has(t.id)) return t; let nextColor = t.color || ''; if (bulkColorAction === 'none') nextColor = ''; else if (bulkColorAction !== 'keep') nextColor = bulkColorAction; let nextTag = t.tag || ''; if (bulkTagAction === 'clear') nextTag = ''; else if (bulkTagAction === 'replace') nextTag = parsedInputTags.join(', '); else if (bulkTagAction === 'add') { const currentTags = nextTag.split(',').map((item) => item.trim()).filter(Boolean); nextTag = Array.from(new Set([...currentTags, ...parsedInputTags])).join(', '); } return { ...t, color: nextColor, tag: nextTag }; }); persistLiteTemplates(nextList); }
 
     setIsBulkModalOpen(false);
     setSelectedBulkIds([]);
@@ -1399,6 +1516,19 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
                 {renderFlagSvg('tj')}
                 {renderFlagSvg('kz')}
                 {renderFlagSvg('az')}
+              </button>
+
+              <button
+                type="button"
+                data-canvas-id="tab-lite-btn"
+                onClick={() => setActiveTab('lite')}
+                className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm font-bold transition-colors"
+                style={{
+                  backgroundColor: activeTab === 'lite' ? THEME.primary : 'transparent',
+                  color: activeTab === 'lite' ? THEME.primaryFg : THEME.fg,
+                }}
+              >
+                <span data-canvas-id="tab-lite-text">Ykky-Lite</span>
               </button>
             </div>
 
@@ -1954,6 +2084,176 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
                     <span data-canvas-id={`nonres-tag-filter-${slug}-label`}>{renderTagWithFlag(t.name)}</span>
                     <span
                       data-canvas-id={`nonres-tag-filter-${slug}-count`}
+                      className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                      style={{
+                        backgroundColor: active
+                          ? colorObj
+                            ? 'rgba(255, 255, 255, 0.25)'
+                            : 'rgba(255, 255, 255, 0.2)'
+                          : isDark
+                          ? 'rgba(255, 255, 255, 0.12)'
+                          : 'rgba(15, 23, 42, 0.08)',
+                        color: active ? (colorObj ? '#FFFFFF' : THEME.primaryFg) : btnColor,
+                      }}
+                    >
+                      {t.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {activeTab === 'lite' && (
+          <div
+            data-canvas-id="lite-filter-toolbar"
+            className="mb-3 flex w-full flex-col gap-3 rounded-xl border px-3.5 py-2.5 sm:min-h-[64px] sm:flex-row sm:items-center sm:justify-between"
+            style={{
+              backgroundColor: THEME.lane,
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.1)',
+            }}
+          >
+            <div data-canvas-id="lite-search-wrapper" className="relative w-full sm:w-[245px] sm:shrink-0">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2"
+                style={{ color: THEME.mutedText }}
+              />
+              <input
+                type="text"
+                data-canvas-id="lite-search-input"
+                value={liteSearchQuery}
+                onChange={(e) => setLiteSearchQuery(e.target.value)}
+                placeholder="Поиск по названию или тексту…"
+                className="w-full rounded-lg border py-2 pl-8 pr-7 text-xs outline-none transition-colors"
+                style={{
+                  backgroundColor: isDark ? THEME.card : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(15, 23, 42, 0.12)',
+                  color: THEME.fg,
+                }}
+              />
+              {liteSearchQuery && (
+                <button
+                  type="button"
+                  data-canvas-id="lite-search-clear-btn"
+                  onClick={() => setLiteSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 hover:bg-black/5"
+                  style={{ color: THEME.mutedText }}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div
+              data-canvas-id="lite-tag-filter-group"
+              className="flex flex-1 flex-wrap items-center gap-1.5"
+            >
+              <button
+                type="button"
+                data-canvas-id="lite-tag-filter-all"
+                onClick={() => setLiteSelectedTag('ALL')}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  !isDark && liteSelectedTag !== 'ALL' ? 'shadow-2xs hover:!bg-[#F8FAFC] hover:!border-[#94A3B8]' : 'shadow-sm'
+                }`}
+                style={{
+                  backgroundColor: liteSelectedTag === 'ALL' ? THEME.primary : (isDark ? THEME.card : '#FFFFFF'),
+                  borderColor: liteSelectedTag === 'ALL' ? THEME.primary : isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1',
+                  color: liteSelectedTag === 'ALL' ? THEME.primaryFg : (isDark ? THEME.fg : '#1E293B'),
+                }}
+              >
+                <Tag className="h-3.5 w-3.5" />
+                <span data-canvas-id="lite-tag-filter-all-text">Все</span>
+                <span
+                  data-canvas-id="lite-tag-filter-all-count"
+                  className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                  style={{
+                    backgroundColor: liteSelectedTag === 'ALL' ? 'rgba(255, 255, 255, 0.2)' : isDark ? 'rgba(255, 255, 255, 0.1)' : '#F1F5F9',
+                    color: liteSelectedTag === 'ALL' ? THEME.primaryFg : (isDark ? THEME.mutedText : '#475569'),
+                  }}
+                >
+                  {liteTemplates.length}
+                </span>
+              </button>
+
+              {favoriteLiteCount > 0 && (
+                <button
+                  type="button"
+                  data-canvas-id="lite-tag-filter-favorites"
+                  onClick={() => setLiteSelectedTag('__FAVORITES__')}
+                  className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition-colors"
+                  style={{
+                    backgroundColor: liteSelectedTag === '__FAVORITES__' ? '#F59E0B' : (isDark ? '#382D14' : '#FEF3C7'),
+                    borderColor: liteSelectedTag === '__FAVORITES__' ? '#D97706' : (isDark ? 'rgba(245, 158, 11, 0.5)' : '#FCD34D'),
+                    color: liteSelectedTag === '__FAVORITES__' ? '#FFFFFF' : (isDark ? '#FDE68A' : '#92400E'),
+                  }}
+                >
+                  <Star
+                    className="h-3.5 w-3.5"
+                    fill={liteSelectedTag === '__FAVORITES__' ? '#FFFFFF' : '#F59E0B'}
+                    style={{ color: liteSelectedTag === '__FAVORITES__' ? '#FFFFFF' : '#F59E0B' }}
+                  />
+                  <span data-canvas-id="lite-tag-filter-favorites-text">Избранное</span>
+                  <span
+                    data-canvas-id="lite-tag-filter-favorites-count"
+                    className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
+                    style={{
+                      backgroundColor: liteSelectedTag === '__FAVORITES__' ? 'rgba(255, 255, 255, 0.25)' : (isDark ? 'rgba(245, 158, 11, 0.2)' : 'rgba(217, 119, 6, 0.14)'),
+                      color: liteSelectedTag === '__FAVORITES__' ? '#FFFFFF' : (isDark ? '#FDE68A' : '#92400E'),
+                    }}
+                  >
+                    {favoriteLiteCount}
+                  </span>
+                </button>
+              )}
+
+              {liteAvailableTags.map((t) => {
+                const active = liteSelectedTag === t.name;
+                const slug = encodeURIComponent(t.name);
+                const tagColorId = tagColorsMap[t.name];
+                const colorObj = tagColorId ? TEMPLATE_COLORS.find((c) => c.id === tagColorId) : null;
+
+                let btnBg = active ? THEME.primary : (isDark ? THEME.card : '#FFFFFF');
+                let btnBorder = active ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.18)' : '#CBD5E1');
+                let btnColor = active ? THEME.primaryFg : (isDark ? THEME.fg : '#1E293B');
+                let btnBorderWidth = '1px';
+
+                if (active && colorObj) {
+                  btnBg = colorObj.dot;
+                  btnColor = '#FFFFFF';
+                  btnBorderWidth = '2px';
+                  btnBorder = isDark ? '#FFFFFF' : '#0F172A';
+                } else if (!active && colorObj) {
+                  if (isDark) {
+                    const darkStyle = getDarkTagFilterStyle(tagColorId, colorObj);
+                    btnBg = darkStyle.bg;
+                    btnBorder = darkStyle.border;
+                    btnColor = darkStyle.color;
+                  } else {
+                    btnBg = colorObj.bg;
+                    btnBorder = colorObj.border;
+                    btnColor = '#0F172A';
+                  }
+                }
+
+                return (
+                  <button
+                    key={t.name}
+                    type="button"
+                    data-canvas-id={`lite-tag-filter-${slug}`}
+                    onClick={() => setLiteSelectedTag(t.name)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      !isDark && !active && !colorObj ? 'shadow-2xs hover:!bg-[#F8FAFC] hover:!border-[#94A3B8]' : 'shadow-sm'
+                    }`}
+                    style={{
+                      background: btnBg,
+                      borderColor: btnBorder,
+                      borderWidth: btnBorderWidth,
+                      color: btnColor,
+                    }}
+                  >
+                    <span data-canvas-id={`lite-tag-filter-${slug}-label`}>{renderTagWithFlag(t.name)}</span>
+                    <span
+                      data-canvas-id={`lite-tag-filter-${slug}-count`}
                       className="rounded-md px-1.5 py-0.5 font-mono text-[11px] leading-none"
                       style={{
                         backgroundColor: active
@@ -2713,6 +3013,319 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
           </div>
         )}
 
+        {activeTab === 'lite' && (
+          <div data-canvas-id="lite-tab-content">
+            {filteredLiteTemplates.length === 0 ? (
+              <div
+                data-canvas-id="lite-empty-state"
+                className="flex flex-col items-center justify-center rounded-2xl border py-16 text-center"
+                style={{
+                  backgroundColor: THEME.card,
+                  borderColor: 'rgba(15, 23, 42, 0.08)',
+                }}
+              >
+                <p data-canvas-id="lite-empty-state-title" className="text-base font-semibold">
+                  Ничего не найдено
+                </p>
+                <p data-canvas-id="lite-empty-state-desc" className="mt-1 text-sm" style={{ color: THEME.mutedText }}>
+                  Попробуйте изменить поисковый запрос или сбросить фильтры.
+                </p>
+                <button
+                  type="button"
+                  data-canvas-id="lite-empty-state-reset-btn"
+                  onClick={() => {
+                    setLiteSearchQuery('');
+                    setLiteSelectedTag('ALL');
+                  }}
+                  className="mt-4 rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  <span data-canvas-id="lite-empty-state-reset-text">Сбросить фильтры</span>
+                </button>
+              </div>
+            ) : (
+              <div
+                data-canvas-id="lite-cards-grid"
+                className={GRID_COLS_CLASSES[gridCols]}
+              >
+                {filteredLiteTemplates.map((item) => {
+                  const isCopied = copiedId === item.id;
+                  const isBulkSelected = isBulkMode && selectedBulkIds.includes(item.id);
+                  const isExpanded = Boolean(expandedIds[item.id]);
+                  const displayBody = formatTextForCopy(item.body).replace(/^\s*\[\~robot1c\]\s*/i, '');
+         const isUltraWide = typeof window !== 'undefined' && window.innerWidth >= 2000;
+const maxChars = isUltraWide
+  ? (gridCols >= 8 ? 115 : gridCols === 7 ? 135 : 165)
+  : (gridCols >= 8 ? 52 : gridCols === 7 ? 64 : 85);
+const maxLines = isUltraWide ? 3 : 2;
+const needsCollapse = displayBody.length > maxChars || displayBody.split('\n').length > maxLines;
+                  const colorObj = item.color ? TEMPLATE_COLORS.find((c) => c.id === item.color) : null;
+                  const cardTitleColor = isDark ? '#F1F5F9' : colorObj ? '#0F172A' : THEME.fg;
+                  const cardBodyColor = isDark ? '#CBD5E1' : colorObj ? '#334155' : THEME.mutedText;
+                  const cardExpandColor = isDark ? '#FDA4AF' : colorObj ? '#0369A1' : THEME.primary;
+                  const cardInnerBorder = isDark ? 'rgba(255, 255, 255, 0.1)' : colorObj ? 'rgba(15, 23, 42, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+
+                  return (
+                    <div
+                      key={item.id}
+                      data-canvas-id={`lite-card-${item.id}`}
+                      draggable={isSortMode}
+                      onDragStart={() => isSortMode && setDraggedItemId(item.id)}
+                      onDragOver={(e) => {
+                        if (!isSortMode) return;
+                        e.preventDefault();
+                        if (dragOverItemId !== item.id) setDragOverItemId(item.id);
+                      }}
+                      onDragLeave={() => {
+                        if (isSortMode && dragOverItemId === item.id) setDragOverItemId(null);
+                      }}
+                      onDrop={(e) => {
+                        if (!isSortMode) return;
+                        e.preventDefault();
+                        handleDropLite(item.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedItemId(null);
+                        setDragOverItemId(null);
+                      }}
+                      onClick={() => {
+                        if (isSortMode) return;
+                        if (isBulkMode) {
+                          toggleBulkSelect(item.id);
+                          return;
+                        }
+                        handleCopy(item);
+                      }}
+                      className={`group flex flex-col justify-between rounded-xl border ${
+                        gridCols >= 7 ? 'p-1.5 min-[2000px]:p-2.5' : 'p-2 min-[2000px]:p-3'
+                      } shadow-xs transition-all hover:shadow-md ${
+                        isSortMode ? 'cursor-grab active:cursor-grabbing border-dashed' : 'cursor-pointer'
+                      }`}
+                      style={{
+                        background: colorObj ? (isDark ? colorObj.darkBg : colorObj.bg) : THEME.card,
+                        borderColor: isBulkSelected
+                          ? THEME.primary
+                          : isSortMode && dragOverItemId === item.id
+                          ? THEME.primary
+                          : isCopied
+                          ? THEME.accent
+                          : item.isNew
+                          ? '#22C55E'
+                          : colorObj
+                          ? isDark ? colorObj.darkBorder : colorObj.border
+                          : isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.09)',
+                        ...(isBulkSelected
+                          ? {
+                              boxShadow: `0 0 0 2px ${THEME.primary}, inset 0 0 0 9999px rgba(244, 72, 94, 0.08)`,
+                            }
+                          : isSortMode && dragOverItemId === item.id
+                          ? { boxShadow: `0 0 0 2px ${THEME.primary}` }
+                          : item.isNew
+                          ? {
+                              borderWidth: '1.5px',
+                              boxShadow: isDark
+                                ? '0 0 12px rgba(34, 197, 94, 0.35), inset 0 0 6px rgba(34, 197, 94, 0.12)'
+                                : '0 0 10px rgba(34, 197, 94, 0.25)',
+                            }
+                          : {}),
+                        ...(isDark && colorObj && !item.isNew && !isBulkSelected
+                          ? {
+                              borderTopWidth: '3px',
+                              borderTopColor: colorObj.dot.startsWith('linear-gradient') ? '#A855F7' : colorObj.dot,
+                            }
+                          : {}),
+                      }}
+                    >
+                      <div data-canvas-id={`lite-card-${item.id}-top`}>
+                        <div
+                          data-canvas-id={`lite-card-${item.id}-header`}
+                          className="mb-1.5 flex items-start justify-between gap-1.5 border-b pb-1.5"
+                          style={{ borderColor: cardInnerBorder }}
+                        >
+                          <div data-canvas-id={`lite-card-${item.id}-title-wrap`} className="flex flex-wrap items-center gap-1.5">
+                            {isSortMode && (
+                              <GripVertical className="h-4 w-4 shrink-0 opacity-60" style={{ color: cardBodyColor }} />
+                            )}
+                            <h2
+                              data-canvas-id={`lite-card-${item.id}-title`}
+className={`${gridCols >= 7 ? 'text-[13.5px] min-[2000px]:text-[15.5px]' : 'text-[15px] min-[2000px]:text-[17px]'} font-bold leading-snug`}
+                              style={{ color: cardTitleColor }}
+                            >
+                              {renderHighlighted(item.title, liteSearchQuery)}
+                            </h2>
+                          </div>
+
+                          {isBulkMode ? (
+                            <div
+                              data-canvas-id={`lite-card-${item.id}-bulk-checkbox`}
+                              className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors"
+                              style={{
+                                backgroundColor: isBulkSelected ? THEME.primary : (isDark ? 'rgba(15, 23, 42, 0.45)' : '#FFFFFF'),
+                                borderColor: isBulkSelected ? THEME.primary : (isDark ? 'rgba(255, 255, 255, 0.35)' : 'rgba(15, 23, 42, 0.28)'),
+                                color: '#FFFFFF',
+                              }}
+                            >
+                              {isBulkSelected && <Check className="h-3.5 w-3.5" />}
+                            </div>
+                          ) : (
+                            <div data-canvas-id={`lite-card-${item.id}-actions`} className="flex shrink-0 items-center gap-0.5">
+                              <button
+                                type="button"
+                                data-canvas-id={`lite-card-${item.id}-fav-btn`}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleFavorite(item.id);
+                                }}
+                                title={favoriteIds.includes(item.id) ? 'Убрать из моих избранных' : 'Добавить в мои избранные'}
+                                className={`rounded-lg p-1.5 transition-opacity hover:bg-black/5 ${
+                                  favoriteIds.includes(item.id)
+                                    ? 'opacity-100'
+                                    : 'opacity-0 group-hover:opacity-70 hover:!opacity-100 focus:opacity-100'
+                                }`}
+                                style={{ color: favoriteIds.includes(item.id) ? '#F59E0B' : cardBodyColor }}
+                              >
+                                <Star
+                                  className="h-3.5 w-3.5"
+                                  fill={favoriteIds.includes(item.id) ? '#F59E0B' : 'none'}
+                                />
+                              </button>
+                              {canEdit && isAdminUnlocked && (
+                                <button
+                                  type="button"
+                                  data-canvas-id={`lite-card-${item.id}-edit-btn`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openLiteEdit(item);
+                                  }}
+                                  title="Редактировать шаблон"
+                                  className="rounded-lg p-1.5 opacity-0 transition-opacity hover:bg-black/5 group-hover:opacity-70 hover:!opacity-100 focus:opacity-100"
+                                  style={{ color: cardBodyColor }}
+                                >
+                                  <Pencil className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+
+                        {!isCompactMode && (
+                          <p
+                            data-canvas-id={`lite-card-${item.id}-body`}
+className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug ${
+  needsCollapse && !isExpanded ? 'line-clamp-2 min-[2000px]:line-clamp-3 min-[2000px]:line-clamp-3' : ''
+}`}
+                            style={{ color: cardBodyColor }}
+                          >
+                            {renderHighlighted(displayBody, liteSearchQuery)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div
+                        data-canvas-id={`lite-card-${item.id}-footer`}
+                        className="mt-1.5 flex min-h-[20px] items-center justify-between gap-2"
+                      >
+                        <div data-canvas-id={`lite-card-${item.id}-expand-wrap`}>
+                          {!isCompactMode && needsCollapse && (
+                            <button
+                              type="button"
+                              data-canvas-id={`lite-card-${item.id}-expand-btn`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleExpand(item.id);
+                              }}
+                              className="text-[11px] font-semibold hover:underline"
+                              style={{ color: cardExpandColor }}
+                            >
+                              <span data-canvas-id={`lite-card-${item.id}-expand-text`}>
+                                {isExpanded ? 'Свернуть' : 'Раскрыть'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+
+                        <div data-canvas-id={`lite-card-${item.id}-badge-wrap`} className="flex items-center gap-1">
+                          {frequentLiteIds.includes(item.id) && (
+                            <span
+                              data-canvas-id={`lite-card-${item.id}-flame-badge`}
+                              title="Ваш частый шаблон"
+                              className="inline-flex items-center"
+                            >
+                              <Flame className="h-3.5 w-3.5 shrink-0" style={{ color: '#F97316' }} />
+                            </span>
+                          )}
+                          {isCopied ? (
+                            <span
+                              data-canvas-id={`lite-card-${item.id}-copied-badge`}
+                              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide"
+                              style={{ backgroundColor: '#DCFCE7', color: '#166534' }}
+                            >
+                              ✓ Скопировано
+                            </span>
+                          ) : item.isNew ? (
+                            <span
+                              data-canvas-id={`lite-card-${item.id}-new-badge`}
+                              className="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow-xs"
+                              style={{ backgroundColor: '#22C55E', color: '#3E4041' }}
+                            >
+                              НОВЫЙ ШАБЛОН
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div
+              data-canvas-id="lite-bottom-add-section"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+              style={{
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(15, 23, 42, 0.08)',
+              }}
+            >
+              {canInsert && isAdminUnlocked && (
+                <button
+                  type="button"
+                  data-canvas-id="lite-add-template-btn"
+                  onClick={() => setIsLiteAddOpen(true)}
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors"
+                  style={{
+                    backgroundColor: THEME.primary,
+                    color: THEME.primaryFg,
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span data-canvas-id="lite-add-template-text">Добавить шаблон</span>
+                </button>
+              )}
+              <p
+                data-canvas-id="lite-footer-contact-note"
+                className="ml-auto text-xs"
+                style={{ color: THEME.mutedText }}
+              >
+                <span data-canvas-id="lite-footer-contact-label">
+                  По всем вопросам и предложениям новых шаблонов:{' '}
+                </span>
+                <button
+                  type="button"
+                  data-canvas-id="lite-footer-contact-link"
+                  onClick={() =>
+                    followLink &&
+                    followLink('https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru')
+                  }
+                  className="font-medium underline hover:opacity-80"
+                  style={{ color: THEME.primary }}
+                >
+                  Григорьев Сергей Юрьевич
+                </button>
+              </p>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'cancellations' && (
           <div data-canvas-id="cancellations-tab-content">
             <div data-canvas-id="cancellations-columns" className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -3357,27 +3970,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   >
                     Редактирование и создание доступно только владельцу/редактору
                   </p>
-                  <p
-                    data-canvas-id="add-modal-contact-note"
-                    className="mt-1.5 text-xs"
-                    style={{ color: THEME.mutedText }}
-                  >
-                    <span data-canvas-id="add-modal-contact-label">
-                      По всем вопросам и предложениям новых шаблонов:{' '}
-                    </span>
-                    <button
-                      type="button"
-                      data-canvas-id="add-modal-contact-link"
-                      onClick={() =>
-                        followLink &&
-                        followLink('https://mail.google.com/chat/u/0/#chat/dm?email=sugrigoryev@web-zaim.ru')
-                      }
-                      className="font-medium underline hover:opacity-80"
-                      style={{ color: THEME.primary }}
-                    >
-                      Григорьев Сергей Юрьевич
-                    </button>
-                  </p>
+                  
                 </div>
                 <button
                   type="button"
@@ -4893,6 +5486,622 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   type="button"
                   data-canvas-id="nonres-delete-modal-confirm-btn"
                   onClick={handleConfirmDeleteNonres}
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: THEME.status.danger.fg,
+                    color: '#FFFFFF',
+                  }}
+                >
+                  Удалить
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      
+        {isLiteAddOpen && (
+          <div
+            data-canvas-id="lite-add-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="lite-add-modal-form"
+              onSubmit={handleCreateLiteTemplate}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="lite-add-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="lite-add-modal-title-group">
+                  <h3 data-canvas-id="lite-add-modal-title" className="text-base font-bold">
+                    Новый шаблон (Ykky-Lite)
+                  </h3>
+                  <p
+                    data-canvas-id="lite-add-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="lite-add-modal-close-btn"
+                  onClick={() => setIsLiteAddOpen(false)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="lite-add-modal-field-title" className="mb-4">
+                <label
+                  data-canvas-id="lite-add-modal-label-title"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Название шаблона
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="lite-add-modal-input-title"
+                  value={liteAddTitle}
+                  onChange={(e) => setLiteAddTitle(e.target.value)}
+                  required
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="lite-add-modal-field-body" className="mb-4">
+                <label
+                  data-canvas-id="lite-add-modal-label-body"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст ответа
+                </label>
+                <textarea
+                  data-canvas-id="lite-add-modal-input-body"
+                  value={liteAddBody}
+                  onChange={(e) => setLiteAddBody(e.target.value)}
+                  required
+                  rows={6}
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="lite-add-modal-field-tag" className="mb-4">
+                <label
+                  data-canvas-id="lite-add-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Скрытый тег для поиска
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="lite-add-modal-input-tag"
+                  value={liteAddTag}
+                  onChange={(e) => setLiteAddTag(e.target.value)}
+                  placeholder="Например: Узбекистан, Кыргызстан, ВНЖ…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {liteAvailableTags.length > 0 && (
+                  <div
+                    data-canvas-id="lite-add-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {liteAvailableTags.map((t) => {
+                      const currentTags = liteAddTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`lite-add-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setLiteAddTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span data-canvas-id={`lite-add-modal-tag-suggestion-${slug}-label`}>
+                            {renderTagWithFlag(t.name)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <div data-canvas-id="lite-add-modal-field-color" className="mb-4">
+                <label
+                  data-canvas-id="lite-add-modal-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет шаблона
+                </label>
+                <div data-canvas-id="lite-add-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="lite-add-modal-color-none"
+                    onClick={() => setLiteAddColor('')}
+                    className="rounded-lg border px-2 py-1 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: !liteAddColor ? THEME.lane : THEME.card,
+                      borderColor: !liteAddColor ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  >
+                    Без цвета
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = liteAddColor === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`lite-add-modal-color-${c.id}`}
+                        onClick={() => setLiteAddColor(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.dot }} />
+                        <span>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="lite-add-modal-field-new" className="mb-5">
+                <label
+                  data-canvas-id="lite-add-modal-new-label"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: liteAddIsNew ? 'rgba(34, 197, 94, 0.12)' : (isDark ? '#0F172A' : '#FFFFFF'),
+                    borderColor: liteAddIsNew ? '#22C55E' : (isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)'),
+                    color: THEME.fg,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    data-canvas-id="lite-add-modal-new-checkbox"
+                    checked={liteAddIsNew}
+                    onChange={(e) => setLiteAddIsNew(e.target.checked)}
+                    className="h-4 w-4 accent-green-500"
+                  />
+                  <span>Новый шаблон</span>
+                </label>
+              </div>
+
+              <div data-canvas-id="lite-add-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="lite-add-modal-cancel-btn"
+                  onClick={() => setIsLiteAddOpen(false)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="submit"
+                  data-canvas-id="lite-add-modal-save-btn"
+                  className="rounded-xl px-4 py-2 text-xs font-semibold"
+                  style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                >
+                  Создать
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {liteEditingItem && (
+          <div
+            data-canvas-id="lite-edit-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <form
+              data-canvas-id="lite-edit-modal-form"
+              onSubmit={handleSaveLiteEdit}
+              className="w-full max-w-xl rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="lite-edit-modal-header" className="mb-4 flex items-start justify-between gap-2">
+                <div data-canvas-id="lite-edit-modal-title-group">
+                  <h3 data-canvas-id="lite-edit-modal-title" className="text-base font-bold">
+                    Редактировать шаблон (Ykky-Lite)
+                  </h3>
+                  <p
+                    data-canvas-id="lite-edit-modal-permission-note"
+                    className="mt-0.5 text-xs font-medium"
+                    style={{ color: '#EF4444' }}
+                  >
+                    Редактирование и создание доступно только владельцу/редактору
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-canvas-id="lite-edit-modal-close-btn"
+                  onClick={() => setLiteEditingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div data-canvas-id="lite-edit-modal-field-title" className="mb-4">
+                <label
+                  data-canvas-id="lite-edit-modal-label-title"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Название шаблона
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="lite-edit-modal-input-title"
+                  value={liteEditTitle}
+                  onChange={(e) => setLiteEditTitle(e.target.value)}
+                  required
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="lite-edit-modal-field-body" className="mb-4">
+                <label
+                  data-canvas-id="lite-edit-modal-label-body"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Текст ответа
+                </label>
+                <textarea
+                  data-canvas-id="lite-edit-modal-input-body"
+                  value={liteEditBody}
+                  onChange={(e) => setLiteEditBody(e.target.value)}
+                  required
+                  rows={6}
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+              </div>
+
+              <div data-canvas-id="lite-edit-modal-field-tag" className="mb-4">
+                <label
+                  data-canvas-id="lite-edit-modal-label-tag"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Скрытый тег для поиска
+                </label>
+                <input
+                  type="text"
+                  data-canvas-id="lite-edit-modal-input-tag"
+                  value={liteEditTag}
+                  onChange={(e) => setLiteEditTag(e.target.value)}
+                  placeholder="Например: Узбекистан, Кыргызстан, ВНЖ…"
+                  className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
+                  style={{
+                    backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)',
+                    color: THEME.fg,
+                  }}
+                />
+                {liteAvailableTags.length > 0 && (
+                  <div
+                    data-canvas-id="lite-edit-modal-tag-suggestions"
+                    className="mt-2 flex flex-wrap items-center gap-1.5"
+                  >
+                    {liteAvailableTags.map((t) => {
+                      const currentTags = liteEditTag
+                        .split(',')
+                        .map((item) => item.trim())
+                        .filter(Boolean);
+                      const isSelected = currentTags.includes(t.name);
+                      const slug = encodeURIComponent(t.name);
+                      return (
+                        <button
+                          key={t.name}
+                          type="button"
+                          data-canvas-id={`lite-edit-modal-tag-suggestion-${slug}`}
+                          onClick={() => {
+                            const nextTags = isSelected
+                              ? currentTags.filter((item) => item !== t.name)
+                              : [...currentTags, t.name];
+                            setLiteEditTag(nextTags.join(', '));
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors"
+                          style={{
+                            backgroundColor: isSelected ? THEME.primary : THEME.lane,
+                            borderColor: isSelected ? THEME.primary : 'rgba(15, 23, 42, 0.12)',
+                            color: isSelected ? THEME.primaryFg : THEME.fg,
+                          }}
+                        >
+                          <Tag className="h-3 w-3" />
+                          <span data-canvas-id={`lite-edit-modal-tag-suggestion-${slug}-label`}>
+                            {renderTagWithFlag(t.name)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {liteEditTag.trim() && (
+                <div data-canvas-id="lite-edit-modal-tag-color-section" className="mb-4">
+                  <label
+                    data-canvas-id="lite-edit-modal-tag-color-label"
+                    className="mb-1.5 block text-xs font-semibold"
+                    style={{ color: THEME.mutedText }}
+                  >
+                    Цвет тега в фильтрах
+                  </label>
+                  <div data-canvas-id="lite-edit-modal-tag-color-list" className="flex flex-col gap-2">
+                    {liteEditTag
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                      .map((tagName) => {
+                        const currentTagColor = tagColorsMap[tagName] || '';
+                        const slug = encodeURIComponent(tagName);
+                        return (
+                          <div
+                            key={tagName}
+                            data-canvas-id={`lite-edit-modal-tag-color-row-${slug}`}
+                            className="flex flex-wrap items-center gap-1.5"
+                          >
+                            <span
+                              data-canvas-id={`lite-edit-modal-tag-color-name-${slug}`}
+                              className="mr-1 text-xs font-semibold"
+                              style={{ color: THEME.fg }}
+                            >
+                              {tagName}:
+                            </span>
+                            <button
+                              type="button"
+                              data-canvas-id={`lite-edit-modal-tag-color-${slug}-none`}
+                              onClick={() => handleSetTagColor(tagName, '')}
+                              className="rounded-lg border px-2 py-0.5 text-[11px] font-medium"
+                              style={{
+                                backgroundColor: !currentTagColor ? THEME.lane : THEME.card,
+                                borderColor: !currentTagColor ? THEME.primary : (isDark ? 'rgba(255,255,255,0.16)' : 'rgba(15, 23, 42, 0.15)'),
+                                color: THEME.fg,
+                              }}
+                            >
+                              Сброс
+                            </button>
+                            {TEMPLATE_COLORS.map((c) => {
+                              const selected = currentTagColor === c.id;
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  data-canvas-id={`lite-edit-modal-tag-color-${slug}-${c.id}`}
+                                  onClick={() => handleSetTagColor(tagName, c.id)}
+                                  title={c.label}
+                                  className="inline-flex items-center gap-1 rounded-lg border px-1.5 py-0.5 text-[11px]"
+                                  style={{
+                                    background: c.bg,
+                                    borderColor: selected ? THEME.fg : c.border,
+                                    boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                                    color: '#0F172A',
+                                  }}
+                                >
+                                  <span
+                                    data-canvas-id={`lite-edit-modal-tag-color-${slug}-${c.id}-dot`}
+                                    className="h-2.5 w-2.5 rounded-full"
+                                    style={{ background: c.dot }}
+                                  />
+                                </button>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              <div data-canvas-id="lite-edit-modal-field-color" className="mb-5">
+                <label
+                  data-canvas-id="lite-edit-modal-label-color"
+                  className="mb-1.5 block text-xs font-semibold"
+                  style={{ color: THEME.mutedText }}
+                >
+                  Цвет шаблона
+                </label>
+                <div data-canvas-id="lite-edit-modal-color-grid" className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    data-canvas-id="lite-edit-modal-color-none"
+                    onClick={() => setLiteEditColor('')}
+                    className="rounded-lg border px-2 py-1 text-[11px] font-medium"
+                    style={{
+                      backgroundColor: !liteEditColor ? THEME.lane : THEME.card,
+                      borderColor: !liteEditColor ? THEME.primary : 'rgba(15, 23, 42, 0.15)',
+                      color: THEME.fg,
+                    }}
+                  >
+                    Без цвета
+                  </button>
+                  {TEMPLATE_COLORS.map((c) => {
+                    const selected = liteEditColor === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        data-canvas-id={`lite-edit-modal-color-${c.id}`}
+                        onClick={() => setLiteEditColor(c.id)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium"
+                        style={{
+                          background: c.bg,
+                          borderColor: selected ? THEME.fg : c.border,
+                          boxShadow: selected ? `0 0 0 1px ${THEME.fg}` : 'none',
+                          color: '#0F172A',
+                        }}
+                      >
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: c.dot }} />
+                        <span>{c.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div data-canvas-id="lite-edit-modal-field-new" className="mb-5">
+                <label
+                  data-canvas-id="lite-edit-modal-new-label"
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: liteEditIsNew ? 'rgba(34, 197, 94, 0.12)' : (isDark ? '#0F172A' : '#FFFFFF'),
+                    borderColor: liteEditIsNew ? '#22C55E' : (isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.15)'),
+                    color: THEME.fg,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    data-canvas-id="lite-edit-modal-new-checkbox"
+                    checked={liteEditIsNew}
+                    onChange={(e) => setLiteEditIsNew(e.target.checked)}
+                    className="h-4 w-4 accent-green-500"
+                  />
+                  <span data-canvas-id="lite-edit-modal-new-text">Новый шаблон</span>
+                </label>
+              </div>
+
+              <div data-canvas-id="lite-edit-modal-footer" className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="lite-edit-modal-delete-btn"
+                  onClick={() => setLiteDeletingItem(liteEditingItem)}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
+                  style={{
+                    backgroundColor: THEME.status.danger.bg,
+                    color: THEME.status.danger.fg,
+                  }}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Удалить</span>
+                </button>
+                <div data-canvas-id="lite-edit-modal-footer-actions" className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-canvas-id="lite-edit-modal-cancel-btn"
+                    onClick={() => setLiteEditingItem(null)}
+                    className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                    style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="submit"
+                    data-canvas-id="lite-edit-modal-save-btn"
+                    className="rounded-xl px-4 py-2 text-xs font-semibold"
+                    style={{ backgroundColor: THEME.primary, color: THEME.primaryFg }}
+                  >
+                    Сохранить
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {liteDeletingItem && (
+          <div
+            data-canvas-id="lite-delete-modal-backdrop"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          >
+            <div
+              data-canvas-id="lite-delete-modal"
+              className="w-full max-w-md rounded-2xl border p-5 shadow-xl"
+              style={{
+                backgroundColor: THEME.card,
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.16)' : 'rgba(15, 23, 42, 0.15)',
+              }}
+            >
+              <div data-canvas-id="lite-delete-modal-header" className="mb-2 flex items-center justify-between">
+                <h3 data-canvas-id="lite-delete-modal-title" className="text-base font-bold">
+                  Удалить шаблон?
+                </h3>
+                <button
+                  type="button"
+                  data-canvas-id="lite-delete-modal-close-btn"
+                  onClick={() => setLiteDeletingItem(null)}
+                  className="rounded-lg p-1 hover:bg-black/5"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p data-canvas-id="lite-delete-modal-desc" className="mb-5 text-sm" style={{ color: THEME.mutedText }}>
+                Шаблон «{liteDeletingItem.title}» будет удалён.
+              </p>
+              <div data-canvas-id="lite-delete-modal-footer" className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  data-canvas-id="lite-delete-modal-cancel-btn"
+                  onClick={() => setLiteDeletingItem(null)}
+                  className="rounded-xl border px-4 py-2 text-xs font-semibold"
+                  style={{ borderColor: 'rgba(15, 23, 42, 0.15)', color: THEME.fg }}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  data-canvas-id="lite-delete-modal-confirm-btn"
+                  onClick={handleConfirmDeleteLite}
                   className="rounded-xl px-4 py-2 text-xs font-semibold"
                   style={{
                     backgroundColor: THEME.status.danger.fg,
