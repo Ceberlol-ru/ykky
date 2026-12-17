@@ -146,6 +146,7 @@ const CANCEL_PREFIX = '__CANCEL_REASONS__:';
 const NONRES_PREFIX = '__NONRESIDENT_TEMPLATES__:';
 const LITE_PREFIX = '__YKKY_LITE_TEMPLATES__:';
 const STATS_PREFIX = '__USAGE_STATS__:';
+const DEFAULT_HEADER_INFO = 'Здесь вы можете разместить важную памятку или регламент работы с шаблонами для сотрудников.';
 const NEW_BADGE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const GRID_COLS_CLASSES = {
