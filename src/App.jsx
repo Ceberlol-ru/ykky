@@ -1,45 +1,110 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Search, Copy, Check, Pencil, Trash2, Plus, X, Tag, Sun, Moon, Info, GripVertical, Rows3, LayoutGrid, Star, Flame, Settings, Sparkles, BarChart3 } from 'lucide-react';
 
-const LIGHT_THEME = {
-  name: 'Yukki',
-  fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  bg: '#FFF8F9',
-  lane: '#FFF0F2',
-  card: '#FFFFFF',
-  fg: '#0F172A',
-  mutedText: '#475569',
-  primary: '#F4485E',
-  primaryFg: '#FFFFFF',
-  accent: '#2CB58F',
-  status: {
-    success: { bg: '#DCFCE7', fg: '#166534' },
-    warning: { bg: '#FEF3C7', fg: '#92400E' },
-    danger: { bg: '#FEE2E2', fg: '#991B1B' },
-    neutral: { bg: '#E4E7EC', fg: '#374151' },
-  },
-};
+function detectBrand() {
+  const base = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || '';
+  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+  const isFtp = base.includes('ftp') || path.startsWith('/ftp');
+  return isFtp
+    ? {
+        key: 'ftp',
+        name: 'ФИНТЕХПАРТНЕР',
+        storagePrefix: 'ftp_',
+        hasLiteTab: false,
+        normalizeSelfie: false,
+        phoneHint: '8-800-700-20-50',
+        regUrl: 'https://web-zaim.ru',
+        light: {
+          name: 'Breeze',
+          fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          bg: '#EFF7FC',
+          lane: '#E1F1FA',
+          card: '#FFFFFF',
+          fg: '#0F172A',
+          mutedText: '#475569',
+          primary: '#2094C8',
+          primaryFg: '#FFFFFF',
+          accent: '#2CB58F',
+          status: {
+            success: { bg: '#DCFCE7', fg: '#166534' },
+            warning: { bg: '#FEF3C7', fg: '#92400E' },
+            danger: { bg: '#FEE2E2', fg: '#991B1B' },
+            neutral: { bg: '#E4E7EC', fg: '#374151' },
+          },
+        },
+        dark: {
+          name: 'Breeze Dark',
+          fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          bg: '#0F1720',
+          lane: '#172330',
+          card: '#1E293B',
+          fg: '#F1F5F9',
+          mutedText: '#CBD5E1',
+          primary: '#38BDF8',
+          primaryFg: '#0F172A',
+          accent: '#34D399',
+          status: {
+            success: { bg: '#14532D', fg: '#BBF7D0' },
+            warning: { bg: '#78350F', fg: '#FDE68A' },
+            danger: { bg: '#7F1D1D', fg: '#FECACA' },
+            neutral: { bg: '#334155', fg: '#E2E8F0' },
+          },
+        },
+      }
+    : {
+        key: 'yukki',
+        name: 'ЮККИ',
+        storagePrefix: 'yukki_',
+        hasLiteTab: true,
+        normalizeSelfie: true,
+        phoneHint: '8-800-600-77-27',
+        regUrl: 'https://ykky.ru',
+        light: {
+          name: 'Yukki',
+          fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          bg: '#FFF8F9',
+          lane: '#FFF0F2',
+          card: '#FFFFFF',
+          fg: '#0F172A',
+          mutedText: '#475569',
+          primary: '#F4485E',
+          primaryFg: '#FFFFFF',
+          accent: '#2CB58F',
+          status: {
+            success: { bg: '#DCFCE7', fg: '#166534' },
+            warning: { bg: '#FEF3C7', fg: '#92400E' },
+            danger: { bg: '#FEE2E2', fg: '#991B1B' },
+            neutral: { bg: '#E4E7EC', fg: '#374151' },
+          },
+        },
+        dark: {
+          name: 'Yukki Dark',
+          fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+          bg: '#18181F',
+          lane: '#212029',
+          card: '#282632',
+          fg: '#F1F5F9',
+          mutedText: '#CBD5E1',
+          primary: '#FB7185',
+          primaryFg: '#0F172A',
+          accent: '#34D399',
+          status: {
+            success: { bg: '#14532D', fg: '#BBF7D0' },
+            warning: { bg: '#78350F', fg: '#FDE68A' },
+            danger: { bg: '#7F1D1D', fg: '#FECACA' },
+            neutral: { bg: '#334155', fg: '#E2E8F0' },
+          },
+        },
+      };
+}
 
-const DARK_THEME = {
-  name: 'Yukki Dark',
-  fontHeading: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  fontBody: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-  bg: '#18181F',
-  lane: '#212029',
-  card: '#282632',
-  fg: '#F1F5F9',
-  mutedText: '#CBD5E1',
-  primary: '#FB7185',
-  primaryFg: '#0F172A',
-  accent: '#34D399',
-  status: {
-    success: { bg: '#14532D', fg: '#BBF7D0' },
-    warning: { bg: '#78350F', fg: '#FDE68A' },
-    danger: { bg: '#7F1D1D', fg: '#FECACA' },
-    neutral: { bg: '#334155', fg: '#E2E8F0' },
-  },
-};
+const BRAND = detectBrand();
+const LIGHT_THEME = BRAND.light;
+const DARK_THEME = BRAND.dark;
 
 const TEMPLATE_COLORS = [
   { id: 'red', label: 'Красный', bg: '#FECACA', border: '#F87171', darkBg: '#3D1E26', darkBorder: '#883447', dot: '#EF4444' },
@@ -70,14 +135,8 @@ const DARK_TAG_FILTER_STYLES = {
 };
 
 function getDarkTagFilterStyle(tagColorId, colorObj) {
-  if (DARK_TAG_FILTER_STYLES[tagColorId]) {
-    return DARK_TAG_FILTER_STYLES[tagColorId];
-  }
-  return {
-    bg: colorObj.darkBg,
-    border: 'rgba(192, 132, 252, 0.55)',
-    color: '#E9D5FF',
-  };
+  if (DARK_TAG_FILTER_STYLES[tagColorId]) return DARK_TAG_FILTER_STYLES[tagColorId];
+  return { bg: colorObj.darkBg, border: 'rgba(192, 132, 252, 0.55)', color: '#E9D5FF' };
 }
 
 const META_PREFIX = '__TEMPLATE_META__:';
@@ -89,67 +148,62 @@ const LITE_PREFIX = '__YKKY_LITE_TEMPLATES__:';
 const STATS_PREFIX = '__USAGE_STATS__:';
 const NEW_BADGE_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
 
-const DEFAULT_LITE_TEMPLATES = [
-  { id: 'lite-1', title: 'НОМЕР ИЗМЕНЕН ЮККИ ЛАЙТ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваш номер телефона был изменен в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона горячей линии 8(800)700-63-66. Звонок бесплатный.' },
-  { id: 'lite-2', title: 'ЗВОНОК НА ВХ ЮККИ ЛАЙТ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Для замены данных обратитесь, пожалуйста, по телефону горячей линии 8(800)700-63-66.' },
-  { id: 'lite-3', title: 'ПД ИЗМЕНЕНЫ ЮККИ ЛАЙТ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваши данные были изменены в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона 8(800)700-63-66. Звонок бесплатный.' },
-  { id: 'lite-4', title: 'НОМЕР ИЗМЕНЕН ЮККИ ЛАЙТ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваш номер телефона был изменен в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона горячей линии 8(800)700-63-66. Звонок бесплатный.' },
-  { id: 'lite-5', title: 'ОТКАЗ [ 30 ДНЕЙ ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Мы вынуждены отказать в замене номера телефона, номер не прошел проверку на безопасность, пожалуйста обратитесь через 30 дней.' },
-  { id: 'lite-6', title: 'ОТКАЗ [БЕЗ ПРИЧИНЫ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Вам отказано в смене данных.' },
-  { id: 'lite-7', title: 'ОТКАЗ', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Вам отказано в смене данных, обратитесь, пожалуйста, позже.' },
-  { id: 'lite-8', title: 'ПРИЧИНА ОТКАЗА', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Компания вправе не озвучивать причину отказа' },
-  { id: 'lite-9', title: 'ОТСУТСТВИЕ 19-ОЙ ЮККИ ЛАЙТ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Из-за отсутствия печати сведений о ранее выданных паспортах на 19-ой странице Вашего паспорта мы не можем заменить ваши данные. Дополнительно, просим направить скриншот предыдущего паспорта из Госуслуг.\n\nДля этого, перейдите в Госуслугах в раздел «Документы > Личные документы > Паспорт РФ > Предыдущие паспорта».\n\nИли для замены данных обратитесь, пожалуйста, по телефону горячей линии 8(800)700-63-66.' },
-  { id: 'lite-10', title: 'ВОПРОСЫ ВХ ЮККИ ЛАЙТ', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для уточнения интересующей Вас информации обратитесь по телефону горячей линии 8(800)700-63-66.' },
-  { id: 'lite-11', title: 'ЮККИ-ЛАЙТ ИЛИ ЮККИ', color: '', tag: '', body: '[~robot1c] Здравствуйте! Подскажите, пожалуйста, в какую компанию Вы отправляете запрос? В компанию ЮККИ или ЮККИ-Лайт?' },
-];
-
 const GRID_COLS_CLASSES = {
   6: 'grid grid-cols-1 gap-2 min-[2000px]:gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6',
   7: 'grid grid-cols-1 gap-2 min-[2000px]:gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7',
   8: 'grid grid-cols-1 gap-2 min-[2000px]:gap-3 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8',
 };
 
-const DEFAULT_NONRES_TEMPLATES = [
-  { id: 'nr-1', title: 'НАПРАВИТЬ ВСЕ ФОТОГРАФИИ [ ПД ]', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для изменения паспортных данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны.\n3) Документ, подтверждающий обновление паспорта в консульстве или посольстве.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-2', title: 'СМЕНА НОМЕРА ТЕЛЕФОНА', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Для изменения номера телефона необходимо направить ответным письмом:\n\n1) Отдельное фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны;\n3) Написать действующий номер телефона из анкеты и новый номер.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-3', title: 'СТАРЫЙ и НОВЫЙ НОМЕР', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Для внесения изменений направьте номер телефона указанный сейчас в Вашей анкете и новый номер телефона.' },
-  { id: 'nr-4', title: 'НОМЕР ИЗМЕНЕН', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваш номер телефона был изменен в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона горячей линии 8-800-600-77-27. Звонок бесплатный.' },
-  { id: 'nr-5', title: 'ДАННЫЕ ИЗМЕНЕНЫ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваши данные были изменены в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона 8-800-600-77-27. Звонок бесплатный.' },
-  { id: 'nr-6', title: 'РЕЗ-НЕРЕЗ / НЕРЕЗ-РЕЗ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Ваша анкета была зарегистрирована некорректно. Изменение типа анкеты произойдёт в течение 5-ти рабочих дней, пожалуйста, ожидайте.' },
-  { id: 'nr-7', title: 'КОМУ ДОСТУПЕН ЗАЁМ', color: '', tag: '', body: '[~robot1c] Здравствуйте! К сожалению, оформление займа в нашей компании доступно только для Граждан Российской Федерации, а также гражданам Казахстана, Кыргызстана, Узбекистана и Таджикистана.' },
-  { id: 'nr-8', title: 'СЕЛФИ ПОЛНОСТЬЮ', color: 'blue', tag: '', body: '[~robot1c] Селфи с паспортом необходимо сделать так, чтобы документ и Ваше лицо были видны полностью. Для внесения изменений в анкету просим направить новое фото.' },
-  { id: 'nr-9', title: 'СМЕНА НОМЕР И ПОЧТЫ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Для изменения данных необходимо направить в одном сообщении ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках;\n3) Написать действующий адрес почты из анкеты и новый;\n4) Также направить номер телефона указанный сейчас в Вашей анкете и новый номер телефона.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-10', title: 'ПИШЕТ С ДРУГОЙ ПОЧТЫ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Запрос необходимо направить с адреса электронной почты, указанной в Вашей анкете.\n\nВ обращении необходимо направить:\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны;\n3) Написать действующий номер телефона из анкеты и новый.\n\nЕсли у Вас не имеется доступа к электронной почте, укажите дополнительно старый адрес почты из анкеты и новый адрес электронной почты.\nВсе данные необходимо направить в одном сообщении.' },
-  { id: 'nr-11', title: 'ОТКАЗ [ 30 ДНЕЙ ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Мы вынуждены отказать в замене номера телефона, номер не прошел проверку на безопасность, пожалуйста, обратитесь через 30 дней.' },
-  { id: 'nr-12', title: 'ОТКАЗ [ПРИ ФОТОШОПЕ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Вам отказано в смене данных.' },
-  { id: 'nr-13', title: 'ПАТЕНТ ИЛИ РЕГИСТРАЦИЯ', color: '', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом фотографию документа с регистрацией по месту пребывания или патент сфотографированный с двух сторон.' },
-  { id: 'nr-14', title: '2-3 СТРАНИЦА ПАСПОРТА + МК', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото миграционной карты.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-15', title: '2-3 СТРАНИЦА ПАСПОРТА + ВНЖ', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото документа вида на жительство (ВНЖ).\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-16', title: '2-3 СТРАНИЦА ПАСПОРТА + РВП', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото разрешения на временное проживание (РВП).\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-17', title: '2-3 СТР. ПАСПОРТА + РЕГИСТРАЦИЯ', color: 'light-yellow', tag: '', body: '[~robot1c] Здравствуйте! Для обновления данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Отдельное фото регистрации по месту пребывания.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
-  { id: 'nr-18', title: 'СКАНЫ ПРИКРЕПЛЕНЫ', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Документы успешно прикреплены в Вашей анкете, теперь Вы можете продолжить оформление заявки на заём' },
-  { id: 'nr-19', title: 'СКАН КОПИЯ', color: 'teal', tag: '', body: '[~robot1c] Здравствуйте! К сожалению, скан копии не принимаются, документы необходимо сфотографировать. Для внесения изменений в анкету просим направить отдельное фото.' },
-  { id: 'nr-20', title: 'ЗАПРОС ID-КАРТЫ', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для изменения паспортных данных необходимо направить ответным письмом:\n\nЛицевую сторону и оборотную сторону ID-карты, на котором все данные будут отчетливо видны.' },
-  { id: 'nr-21', title: 'ОТДЕЛЬНО МК', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Направьте, пожалуйста, фотографию миграционной карты.' },
-  { id: 'nr-22', title: 'ОТДЕЛЬНО ВНЖ', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Для актуализации вида на жительство (ВНЖ) необходимо направить отдельное фото данного документа. Документ должен быть виден полностью, и все данные должны быть читаемы.' },
-  { id: 'nr-23', title: 'ОТДЕЛЬНО РВП', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Для актуализации данных разрешения на временное проживание необходимо направить отдельное фото данного документа. Документ должен быть виден полностью, и все данные должны быть читаемы.' },
-  { id: 'nr-24', title: 'ОТДЕЛЬНО РЕГИСТРАЦИЯ', color: 'light-yellow', tag: '', body: '[~robot1c] Уважаемый Клиент! Для актуализации регистрации по месту пребывания необходимо направить отдельное фото данного документа. Документ должен быть виден полностью, и все данные должны быть читаемы.' },
-  { id: 'nr-25', title: 'СКАНЫ ПРИКРЕПЛЕНЫ И ОБНОВЛЕНЫ', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Документы успешно прикреплены и заполнены в Вашей анкете, теперь Вы можете продолжить оформление заявки на заём.' },
-  { id: 'nr-26', title: 'РЕГИСТРАЦИЯ НЕРЕЗЫ', color: '', tag: '', body: '[~robot1c] Уважаемый клиент, если Вы не являетесь гражданином Российской Федерации, то пройти регистрацию Вы можете по ссылке: https://ykky.ru/client/registration' },
-];
+function normalizeText(text) {
+  if (typeof text !== 'string' || !BRAND.normalizeSelfie) return text;
+  return text.replace(/СЭЛФИ/g, 'СЕЛФИ').replace(/Сэлфи/g, 'Селфи').replace(/сэлфи/g, 'селфи');
+}
+
+function getSavedTheme() {
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return true;
+  } catch {}
+  return false;
+}
+
+function AutoFitTitle({ text, query, renderHighlighted, className, style, canvasId, gridCols }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      el.style.fontSize = '';
+      const computed = parseFloat(window.getComputedStyle(el).fontSize) || 13.5;
+      let size = computed;
+      while (el.scrollWidth > el.clientWidth && size > 8.5) {
+        size -= 0.5;
+        el.style.fontSize = size + 'px';
+      }
+    };
+    fit();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
+    if (ro) ro.observe(el);
+    return () => ro && ro.disconnect();
+  }, [text, query, gridCols]);
+  return (
+    <h2 ref={ref} data-canvas-id={canvasId} title={text} className={`${className} whitespace-nowrap overflow-hidden block min-w-0 flex-1 pr-1`} style={style}>
+      {renderHighlighted(text, query)}
+    </h2>
+  );
+}
 
 function renderFlagSvg(country) {
-  if (country === 'kg') {
+  const c = String(country || '').toLowerCase();
+  if (c === 'kg') {
     return (
       <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Кыргызстан">
         <rect width="24" height="16" fill="#E8112D" />
         <circle cx="12" cy="8" r="3.4" fill="#FFEF00" />
         <circle cx="12" cy="8" r="2.1" fill="#E8112D" />
-        <path d="M10.4 7.2 Q12 8.8 13.6 7.2 M10.4 8.8 Q12 7.2 13.6 8.8" stroke="#FFEF00" strokeWidth="0.55" fill="none" />
       </svg>
     );
   }
-  if (country === 'uz') {
+  if (c === 'uz') {
     return (
       <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Узбекистан">
         <rect width="24" height="5" y="0" fill="#0099B5" />
@@ -162,7 +216,7 @@ function renderFlagSvg(country) {
       </svg>
     );
   }
-  if (country === 'tj') {
+  if (c === 'tj') {
     return (
       <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Таджикистан">
         <rect width="24" height="4.5" y="0" fill="#CC0000" />
@@ -173,7 +227,7 @@ function renderFlagSvg(country) {
       </svg>
     );
   }
-  if (country === 'kz') {
+  if (c === 'kz') {
     return (
       <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Казахстан">
         <rect width="24" height="16" fill="#00AFCA" />
@@ -182,7 +236,7 @@ function renderFlagSvg(country) {
       </svg>
     );
   }
-  if (country === 'az') {
+  if (c === 'az') {
     return (
       <svg viewBox="0 0 24 16" className="w-[21px] h-[14px] rounded-[2px] inline-block shrink-0" aria-label="Азербайджан">
         <rect width="24" height="5.33" y="0" fill="#00B5E2" />
@@ -197,145 +251,72 @@ function renderFlagSvg(country) {
   return null;
 }
 
-const FLAG_EMOJI_MAP = {
-  '🇰🇬': 'kg',
-  '🇺🇿': 'uz',
-  '🇹🇯': 'tj',
-  '🇰🇿': 'kz',
-  '🇦🇿': 'az',
-  '🇦🇲': 'am',
-  '🇧🇾': 'by',
-  '🇷🇺': 'ru',
-};
+const FLAG_EMOJI_MAP = { '🇰🇬': 'kg', '🇺🇿': 'uz', '🇹🇯': 'tj', '🇰🇿': 'kz', '🇦🇿': 'az' };
 
 function renderTagWithFlag(tagName) {
   const str = String(tagName || '');
-
-  const parts = str.split(/(🇰🇬|🇺🇿|🇹🇯|🇰🇿|🇦🇿|🇦🇲|🇧🇾|🇷🇺)/g);
+  const parts = str.split(/(🇰🇬|🇺🇿|🇹🇯|🇰🇿|🇦🇿)/g);
   if (parts.length === 1) return str;
   return (
     <span className="inline-flex items-center gap-1.5">
-      {parts.map((part, idx) => {
-        const code = FLAG_EMOJI_MAP[part];
-        if (code) {
-          return <React.Fragment key={idx}>{renderFlagSvg(code)}</React.Fragment>;
-        }
-        return part ? <span key={idx}>{part}</span> : null;
-      })}
+      {parts.map((part, idx) => FLAG_EMOJI_MAP[part] ? <React.Fragment key={idx}>{renderFlagSvg(FLAG_EMOJI_MAP[part])}</React.Fragment> : part ? <span key={idx}>{part}</span> : null)}
     </span>
   );
 }
 
-const DEFAULT_HEADER_INFO = 'Здесь вы можете разместить важную памятку или регламент работы с шаблонами для сотрудников.';
+const DEFAULT_LITE_TEMPLATES = [
+  { id: 'lite-1', title: 'НОМЕР ИЗМЕНЕН ЮККИ ЛАЙТ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваш номер телефона был изменен в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона горячей линии 8(800)700-63-66. Звонок бесплатный.' },
+  { id: 'lite-2', title: 'ЗВОНОК НА ВХ ЮККИ ЛАЙТ', color: 'yellow', tag: '', body: '[~robot1c] Здравствуйте! Для замены данных обратитесь, пожалуйста, по телефону горячей линии 8(800)700-63-66.' },
+  { id: 'lite-3', title: 'ПД ИЗМЕНЕНЫ ЮККИ ЛАЙТ', color: 'green', tag: '', body: '[~robot1c] Уважаемый Клиент, Ваши данные были изменены в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона 8(800)700-63-66. Звонок бесплатный.' },
+  { id: 'lite-5', title: 'ОТКАЗ [ 30 ДНЕЙ ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Мы вынуждены отказать в замене номера телефона, номер не прошел проверку на безопасность, пожалуйста обратитесь через 30 дней.' },
+  { id: 'lite-6', title: 'ОТКАЗ [БЕЗ ПРИЧИНЫ]', color: 'red', tag: '', body: '[~robot1c] Здравствуйте! Вам отказано в смене данных.' },
+  { id: 'lite-10', title: 'ВОПРОСЫ ВХ ЮККИ ЛАЙТ', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для уточнения интересующей Вас информации обратитесь по телефону горячей линии 8(800)700-63-66.' },
+];
+
+const DEFAULT_NONRES_TEMPLATES = [
+  { id: 'nr-1', title: 'НАПРАВИТЬ ВСЕ ФОТОГРАФИИ [ ПД ]', color: 'blue', tag: '', body: '[~robot1c] Здравствуйте! Для изменения паспортных данных необходимо направить ответным письмом:\n\n1) Фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-2', title: 'СМЕНА НОМЕРА ТЕЛЕФОНА', color: 'green', tag: '', body: '[~robot1c] Здравствуйте! Для изменения номера телефона необходимо направить ответным письмом:\n\n1) Отдельное фото 2-3 страниц паспорта иностранного гражданина;\n2) Фото лица с паспортом (селфи) в руках, на котором все данные будут отчетливо видны;\n3) Написать действующий номер телефона из анкеты и новый номер.\nВсю запрашиваемую информацию необходимо направить в одном письме.' },
+  { id: 'nr-4', title: 'НОМЕР ИЗМЕНЕН', color: 'green', tag: '', body: `[~robot1c] Уважаемый Клиент, Ваш номер телефона был изменен в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона горячей линии ${BRAND.phoneHint}. Звонок бесплатный.` },
+  { id: 'nr-5', title: 'ДАННЫЕ ИЗМЕНЕНЫ', color: 'green', tag: '', body: `[~robot1c] Уважаемый Клиент, Ваши данные были изменены в нашем сервисе, если Вы не оставляли данный запрос, просьба связаться с нами по номеру телефона ${BRAND.phoneHint}. Звонок бесплатный.` },
+  { id: 'nr-26', title: 'РЕГИСТРАЦИЯ НЕРЕЗЫ', color: '', tag: '', body: `[~robot1c] Уважаемый клиент, пройти регистрацию для иностранных граждан Вы можете по ссылке: ${BRAND.regUrl}/client/registration` },
+];
 
 const DEFAULT_CANCEL_REASONS = [
   { id: 'p-1', category: 'passport', text: 'Андерр. Отмена. (Нет селфи)', tag: '' },
   { id: 'p-2', category: 'passport', text: 'Андерр. Отмена. (Нет фото паспорта)', tag: '' },
   { id: 'p-3', category: 'passport', text: 'Андерр. Отмена. (Нет фото паспорта и селфи)', tag: '' },
-  { id: 'p-4', category: 'passport', text: 'Андерр. Отмена. (Нет лицевой стороны ID- карты / Нет оборотной стороны ID- карты)', tag: '' },
-  { id: 'p-5', category: 'passport', text: 'Андерр. Отмена. Паспорт недействителен - необходим новый паспорт', tag: '' },
-  { id: 'p-6', category: 'passport', text: 'Андерр. Отмена. (Селфи/паспорт размыты/плохого качества, нужно новое фото)', tag: '' },
-  { id: 'p-7', category: 'passport', text: 'Андерр. Отмена. ID-карта у граждан Узбекистана не принимаем. Нужно добавить фото паспорта', tag: '' },
-  { id: 'p-8', category: 'passport', text: 'Андерр. Отмена. Скорректировали ПД (копируем старые данные)', tag: '' },
-  { id: 'p-9', category: 'passport', text: 'Андерр. Отмена. Скрины/сканы не подходят Необходимо прикрепить фото документов', tag: '' },
-  { id: 'p-10', category: 'passport', text: 'Андерр. Отмена. Лишний символ в графе id карта в ПО - запросить паспорт.', tag: '' },
-  { id: 'p-11', category: 'passport', text: 'Андерр. Отказ. Лишний символ в графе id/паспорт в ПО - документа нет.', tag: '' },
-  { id: 'p-12', category: 'passport', text: 'Андерр. Отмена. Не меняется тип основного документа в ПО', tag: '' },
   { id: 'a-1', category: 'additional', text: 'Андерр. Отмена. Номер принятия в ВНЖ не сохраняется в ПО необходимо запросить МК', tag: '' },
-  { id: 'a-2', category: 'additional', text: 'Андерр. Отмена. Необходим документ из посольства/консульства о замене паспорта', tag: '' },
   { id: 'a-3', category: 'additional', text: 'Андерр. Отмена. (Нет фото Миграционной карты)', tag: '' },
-  { id: 'a-4', category: 'additional', text: 'Андерр. Отмена. В МК серия/номер длинные - необходимо запросить РПВ/ВНЖ', tag: '' },
-  { id: 'a-5', category: 'additional', text: 'Андерр. Отмена. Нет селфи и миграционной карты', tag: '' },
-  { id: 'a-6', category: 'additional', text: 'Андерр. Отмена. Необходимо приложить фото документа по которому выдана МК', tag: '' },
-  { id: 'a-7', category: 'additional', text: 'Андерр. Отмена. Необходимо добавить дополнительный документ Нотариально заверенный перевод/регистрацию/РВП/ВНЖ/ПАТЕНТ (Кроме Кыргызов и Казахов)', tag: '' },
-  { id: 'a-8', category: 'additional', text: 'Андерр. Отмена. (МК/РВП/ВНЖ размыты/плохого качества, нужно новое фото)', tag: '' },
-  { id: 'a-9', category: 'additional', text: 'Андерр. Отмена. МК на латинице - необходимо запросить что-то из этого: РПВ / ВНЖ / Нотариально заверенный перевод / Уведомление о прибытии / Трудовой патент ((лицевая, оборотная) - кроме Кыргызстана и Казахстана)', tag: '' },
-  { id: 'a-10', category: 'additional', text: 'Андерр. Отмена. В МК серия/номер не сохраняются - необходимо запросить РПВ/ВНЖ', tag: '' },
-  { id: 'a-11', category: 'additional', text: 'Андерр. Отмена. Граждан Узбекистана с паспортом зеленого цвета, заявки одобряем только в случае, если дополнительно предоставлен документ ВНЖ (Нужен ВНЖ)', tag: '' },
-  { id: 'a-12', category: 'additional', text: 'Андер. ФИО в МК на нац.языке: Необходимо добавить дополнительный документ (один из): Нотариально заверенный перевод / регистрация / РВП / ВНЖ / Патент (патента у Кыргызов и Казахов нет)', tag: '' },
-  { id: 'a-13', category: 'additional', text: 'Андерр. Отмена. Отказ по сверке РАМ / Отказ по СБП. Необходимо добавить дополнительный документ (один из): Нотариально заверенный перевод / регистрация / РВП / ВНЖ / Патент (патента у Кыргызов и Казахов нет)', tag: '' },
-  { id: 'a-14', category: 'additional', text: 'Андерр. Отмена. Серия и/или номер МК исправлены ручкой, написаны от руки с исправлениями - необходимо запросить дубликат МК/Оборотную сторону МК (если печать есть на лицевой стороне дубликата, можно не запрашивать оборотную)/ РВП / ВНЖ', tag: '' },
 ];
 
-function normalizeSelfie(text) {
-  if (typeof text !== 'string') return text;
-  return text
-    .replace(/СЭЛФИ/g, 'СЕЛФИ')
-    .replace(/Сэлфи/g, 'Селфи')
-    .replace(/сэлфи/g, 'селфи');
-}
-
-function getSavedTheme() {
-  try {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return true;
-    }
-  } catch {
-    // ignore
-  }
-  return false;
-}
-
-function AutoFitTitle({ text, query, renderHighlighted, className, style, canvasId, gridCols }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const fit = () => {
-      el.style.fontSize = "";
-      const computed = parseFloat(window.getComputedStyle(el).fontSize) || 13.5;
-      let size = computed;
-      while (el.scrollWidth > el.clientWidth && size > 8.5) {
-        size -= 0.5;
-        el.style.fontSize = size + "px";
-      }
-    };
-    fit();
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
-    if (ro) ro.observe(el);
-    return () => ro && ro.disconnect();
-  }, [text, query, gridCols]);
-  return (
-    <h2
-      ref={ref}
-      data-canvas-id={canvasId}
-      title={text}
-      className={`${className} whitespace-nowrap overflow-hidden block min-w-0 flex-1 pr-1`}
-      style={style}
-    >
-      {renderHighlighted(text, query)}
-    </h2>
-  );
-}
-
 function App({ data, updateItem, deleteItem, insertItem, followLink }) {
-   const [isDark, setIsDark] = useState(() => {
+  const P = BRAND.storagePrefix;
+  const [isDark, setIsDark] = useState(() => {
     try {
-      const saved = localStorage.getItem('yukki_theme');
+      const saved = localStorage.getItem(P + 'theme');
       if (saved === 'dark') return true;
       if (saved === 'light') return false;
     } catch {}
     return getSavedTheme();
   });
-
   const THEME = isDark ? DARK_THEME : LIGHT_THEME;
-
   const handleThemeChange = (nextDark) => {
     setIsDark(nextDark);
-    try { localStorage.setItem('yukki_theme', nextDark ? 'dark' : 'light'); } catch {}
+    try { localStorage.setItem(P + 'theme', nextDark ? 'dark' : 'light'); } catch {}
   };
 
   const DEFAULT_ONBOARDING_ITEMS = [
-    { id: "copy", icon: "copy", title: "Быстрое копирование", text: "нажмите на любую карточку — готовый текст сразу скопируется." },
-    { id: "theme", icon: "theme", title: "Смена темы", text: "переключатель ☀️ / 🌙 меняет светлую и тёмную тему." },
-    { id: "grid", icon: "grid", title: "Сетка (6 | 7 | 8)", text: "переключатель меняет число ячеек по горизонтали." },
-    { id: "compact", icon: "compact", title: "Режим «Компактно»", text: "скрывает текст ответов, оставляя только заголовки." },
-    { id: "fav", icon: "fav", title: "Избранное", text: "звёздочка закрепляет шаблоны вверху (количество не ограничено)." },
-    { id: "freq", icon: "freq", title: "Часто используемые", text: "до 7 самых частых шаблонов поднимаются вверх (сброс кнопкой 🔥)." },
-    { id: "tags", icon: "tags", title: "Вкладки и теги", text: "переключайтесь между разделами и фильтруйте ответы по тегам." },
-    { id: "search", icon: "search", title: "Умный поиск", text: "воспользуйтесь строкой поиска сверху, чтобы мгновенно найти нужный шаблон по названию, тексту или тегу." },
-    { id: "settings", icon: "settings", title: "Индивидуальные настройки", text: "выбранная тема, сетка, компактный вид, избранное и частые шаблоны сохраняются лично в вашем браузере." }
+    { id: 'copy', icon: 'copy', title: 'Быстрое копирование', text: 'нажмите на любую карточку — готовый текст сразу скопируется.' },
+    { id: 'theme', icon: 'theme', title: 'Смена темы', text: 'переключатель ☀️ / 🌙 меняет светлую и тёмную тему.' },
+    { id: 'grid', icon: 'grid', title: 'Сетка (6 | 7 | 8)', text: 'переключатель меняет число ячеек по горизонтали.' },
+    { id: 'compact', icon: 'compact', title: 'Режим «Компактно»', text: 'скрывает текст ответов, оставляя только заголовки.' },
+    { id: 'fav', icon: 'fav', title: 'Избранное', text: 'звёздочка закрепляет шаблоны вверху (количество не ограничено).' },
+    { id: 'freq', icon: 'freq', title: 'Часто используемые', text: 'до 7 самых частых шаблонов поднимаются вверх (сброс кнопкой 🔥).' },
+    { id: 'tags', icon: 'tags', title: 'Вкладки и теги', text: 'переключайтесь между разделами и фильтруйте ответы по тегам.' },
+    { id: 'search', icon: 'search', title: 'Умный поиск', text: 'воспользуйтесь строкой поиска сверху, чтобы мгновенно найти нужный шаблон по названию, тексту или тегу.' },
+    { id: 'settings', icon: 'settings', title: 'Индивидуальные настройки', text: 'выбранная тема, сетка, компактный вид, избранное и частые шаблоны сохраняются лично в вашем браузере.' },
   ];
+
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [onboardingFading, setOnboardingFading] = useState(true);
   const [onboardingPaused, setOnboardingPaused] = useState(false);
@@ -345,6 +326,9 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const [onboardingDraftList, setOnboardingDraftList] = useState([]);
   const [onboardingCacheNotice, setOnboardingCacheNotice] = useState(false);
   const [pendingResetAt, setPendingResetAt] = useState(0);
+  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
+  const pendingStatsRef = useRef({ copies: {}, visitLogged: false });
+
   const openOnboardingManual = () => {
     setOnboardingSecondsLeft(15); setOnboardingPaused(false);
     setIsEditingOnboarding(false); setOnboardingFading(true);
@@ -352,7 +336,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   };
   const dismissOnboarding = () => {
     setOnboardingFading(true); setIsEditingOnboarding(false);
-    try { localStorage.setItem("yukki_onboarding_seen_v1", String(Date.now())); } catch {}
+    try { localStorage.setItem(P + 'onboarding_seen_v1', String(Date.now())); } catch {}
     setTimeout(() => {
       setShowOnboarding(false); setHighlightInfoIcon(true);
       setTimeout(() => setHighlightInfoIcon(false), 2600);
@@ -371,15 +355,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     return () => { clearTimeout(e); clearInterval(iv); };
   }, [showOnboarding, onboardingPaused, isEditingOnboarding]);
 
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
-  const pendingStatsRef = useRef({ copies: {}, visitLogged: false });
-
   const [activeTab, setActiveTab] = useState('templates');
-  const [showInfoPopover, setShowInfoPopover] = useState(false);
-  const infoCloseTimerRef = useRef(null);
-  const [isInfoModalOpen, setIsInfoModalOpen] = useState(false);
-  const [infoDraftText, setInfoDraftText] = useState('');
-
   const [cancelToastVisible, setCancelToastVisible] = useState(false);
   const [cancelToastFading, setCancelToastFading] = useState(false);
   const [cancelSearchQuery, setCancelSearchQuery] = useState('');
@@ -397,20 +373,17 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const [copiedId, setCopiedId] = useState(null);
   const [expandedIds, setExpandedIds] = useState({});
   const [copyFallbackText, setCopyFallbackText] = useState(null);
-
   const [editingItem, setEditingItem] = useState(null);
   const [editTitle, setEditTitle] = useState('');
   const [editBody, setEditBody] = useState('');
   const [editTag, setEditTag] = useState('');
   const [editColor, setEditColor] = useState('');
-
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [addTitle, setAddTitle] = useState('');
   const [addBody, setAddBody] = useState('');
   const [addTag, setAddTag] = useState('');
   const [addColor, setAddColor] = useState('');
   const [addIsNew, setAddIsNew] = useState(true);
-
   const [deletingItem, setDeletingItem] = useState(null);
   const fallbackRef = useRef(null);
 
@@ -429,6 +402,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const [nonresAddColor, setNonresAddColor] = useState('');
   const [nonresAddIsNew, setNonresAddIsNew] = useState(true);
   const [nonresDeletingItem, setNonresDeletingItem] = useState(null);
+
   const [liteSearchQuery, setLiteSearchQuery] = useState('');
   const [liteSelectedTag, setLiteSelectedTag] = useState('ALL');
   const [liteEditingItem, setLiteEditingItem] = useState(null);
@@ -451,50 +425,41 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     const raf = requestAnimationFrame(() => setCancelToastFading(false));
     const fadeTimer = setTimeout(() => setCancelToastFading(true), 5000);
     const hideTimer = setTimeout(() => setCancelToastVisible(false), 5500);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(fadeTimer);
-      clearTimeout(hideTimer);
-    };
+    return () => { cancelAnimationFrame(raf); clearTimeout(fadeTimer); clearTimeout(hideTimer); };
   }, [activeTab]);
 
   const sheetRange = data && data[0] ? data[0] : null;
   const rows = sheetRange && Array.isArray(sheetRange.data) ? sheetRange.data : [];
-
   const canEdit = typeof updateItem === 'function';
   const canInsert = typeof insertItem === 'function';
   const canDelete = typeof deleteItem === 'function';
 
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
   const [isCompactMode, setIsCompactMode] = useState(() => {
-    try { return localStorage.getItem('yukki_compact') === 'true'; } catch { return false; }
+    try { return localStorage.getItem(P + 'compact') === 'true'; } catch { return false; }
   });
-
-  useEffect(() => {
-    try { localStorage.setItem('yukki_compact', String(isCompactMode)); } catch {}
-  }, [isCompactMode]);
+  useEffect(() => { try { localStorage.setItem(P + 'compact', String(isCompactMode)); } catch {} }, [isCompactMode]);
 
   const [favoriteIds, setFavoriteIds] = useState(() => {
-    try {
-      const saved = localStorage.getItem('yukki_favorites_v1');
-      return saved ? JSON.parse(saved) : [];
-    } catch { return []; }
+    try { const s = localStorage.getItem(P + 'favorites_v1'); return s ? JSON.parse(s) : []; } catch { return []; }
   });
-
-  useEffect(() => {
-    try { localStorage.setItem('yukki_favorites_v1', JSON.stringify(favoriteIds)); } catch {}
-  }, [favoriteIds]);
+  useEffect(() => { try { localStorage.setItem(P + 'favorites_v1', JSON.stringify(favoriteIds)); } catch {} }, [favoriteIds]);
 
   const [usageCounts, setUsageCounts] = useState(() => {
-    try {
-      const saved = localStorage.getItem('yukki_usage_v1');
-      return saved ? JSON.parse(saved) : {};
-    } catch { return {}; }
+    try { const s = localStorage.getItem(P + 'usage_v1'); return s ? JSON.parse(s) : {}; } catch { return {}; }
   });
+  useEffect(() => { try { localStorage.setItem(P + 'usage_v1', JSON.stringify(usageCounts)); } catch {} }, [usageCounts]);
 
-  useEffect(() => {
-    try { localStorage.setItem('yukki_usage_v1', JSON.stringify(usageCounts)); } catch {}
-  }, [usageCounts]);
+  const [gridCols, setGridCols] = useState(() => {
+    try { const s = Number(localStorage.getItem(P + 'grid_cols')); if ([6, 7, 8].includes(s)) return s; } catch {}
+    return 7;
+  });
+  const handleChangeGridCols = (cols) => {
+    if (![6, 7, 8].includes(cols)) return;
+    setGridCols(cols);
+    try { localStorage.setItem(P + 'grid_cols', String(cols)); } catch {}
+  };
+
   const [isSortMode, setIsSortMode] = useState(false);
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [selectedBulkIds, setSelectedBulkIds] = useState([]);
@@ -505,23 +470,9 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
   const [draggedItemId, setDraggedItemId] = useState(null);
   const [dragOverItemId, setDragOverItemId] = useState(null);
 
-  useEffect(() => {
-    if (!isAdminUnlocked) {
-      setIsBulkMode(false);
-    }
-  }, [isAdminUnlocked]);
-
-  useEffect(() => {
-    setIsBulkMode(false);
-    setSelectedBulkIds([]);
-    setIsBulkModalOpen(false);
-  }, [activeTab]);
-
-  useEffect(() => {
-    if (!isBulkMode) {
-      setSelectedBulkIds([]);
-    }
-  }, [isBulkMode]);
+  useEffect(() => { if (!isAdminUnlocked) setIsBulkMode(false); }, [isAdminUnlocked]);
+  useEffect(() => { setIsBulkMode(false); setSelectedBulkIds([]); setIsBulkModalOpen(false); }, [activeTab]);
+  useEffect(() => { if (!isBulkMode) setSelectedBulkIds([]); }, [isBulkMode]);
 
   useEffect(() => {
     let keyBuffer = [];
@@ -532,13 +483,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
       keyBuffer = [...keyBuffer, e.code].slice(-5);
       if (keyBuffer.length === 5 && keyBuffer.every((code, idx) => code === target[idx])) {
         if (canEdit) {
-          setIsAdminUnlocked((prev) => {
-            if (prev) {
-              setIsSortMode(false);
-              setIsBulkMode(false);
-            }
-            return !prev;
-          });
+          setIsAdminUnlocked((prev) => { if (prev) { setIsSortMode(false); setIsBulkMode(false); } return !prev; });
         }
         keyBuffer = [];
       }
@@ -577,13 +522,13 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     let foundCancelRowIndex = null;
     let foundNonresTemplates = DEFAULT_NONRES_TEMPLATES.map((t) => ({
       ...t,
-      title: normalizeSelfie(t.title),
-      body: normalizeSelfie(t.body),
+      title: normalizeText(t.title),
+      body: normalizeText(t.body),
       newCreatedAt: null,
       isNew: false,
     }));
     let foundNonresRowIndex = null;
-    let foundLiteTemplates = DEFAULT_LITE_TEMPLATES.map((t) => ({ ...t, title: normalizeSelfie(t.title), body: normalizeSelfie(t.body), newCreatedAt: null, isNew: false }));
+    let foundLiteTemplates = DEFAULT_LITE_TEMPLATES.map((t) => ({ ...t, title: normalizeText(t.title), body: normalizeText(t.body), newCreatedAt: null, isNew: false }));
     let foundLiteRowIndex = null;
     let foundStatsData = { copies: {}, dailyVisitors: {} };
     let foundStatsRowIndex = null;
@@ -631,7 +576,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
             foundLiteTemplates = parsedLite.map((t) => {
               const newCreatedAt = typeof t.newCreatedAt === 'number' ? t.newCreatedAt : null;
               const isNew = newCreatedAt !== null && Date.now() - newCreatedAt < NEW_BADGE_DURATION_MS;
-              return { ...t, title: normalizeSelfie(t.title || ''), body: normalizeSelfie(t.body || ''), tag: typeof t.tag === 'string' ? t.tag : '', color: typeof t.color === 'string' ? t.color : '', newCreatedAt, isNew };
+              return { ...t, title: normalizeText(t.title || ''), body: normalizeText(t.body || ''), tag: typeof t.tag === 'string' ? t.tag : '', color: typeof t.color === 'string' ? t.color : '', newCreatedAt, isNew };
             });
           }
         } catch {}
@@ -645,8 +590,8 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
               const isNew = newCreatedAt !== null && Date.now() - newCreatedAt < NEW_BADGE_DURATION_MS;
               return {
                 ...t,
-                title: normalizeSelfie(t.title || ''),
-                body: normalizeSelfie(t.body || ''),
+                title: normalizeText(t.title || ''),
+                body: normalizeText(t.body || ''),
                 tag: typeof t.tag === 'string' ? t.tag : '',
                 color: typeof t.color === 'string' ? t.color : '',
                 newCreatedAt,
@@ -713,8 +658,8 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
               colIndex: col,
               blockId,
               blockLabel,
-              title: normalizeSelfie(cleanTitle),
-              body: normalizeSelfie(rawBody.trim()),
+              title: normalizeText(cleanTitle),
+              body: normalizeText(rawBody.trim()),
               isPinned,
               tag: typeof itemMeta.tag === 'string' ? itemMeta.tag : '',
               color: typeof itemMeta.color === 'string' ? itemMeta.color : '',
@@ -771,11 +716,11 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
 
   useEffect(() => {
     if (!rows || rows.length === 0) {
-      try { if (!localStorage.getItem("yukki_onboarding_seen_v1")) { setOnboardingSecondsLeft(15); setShowOnboarding(true); } } catch {}
+      try { if (!localStorage.getItem(P + "onboarding_seen_v1")) { setOnboardingSecondsLeft(15); setShowOnboarding(true); } } catch {}
       return;
     }
     try {
-      const seenAt = Number(localStorage.getItem("yukki_onboarding_seen_v1")) || 0;
+      const seenAt = Number(localStorage.getItem(P + "onboarding_seen_v1")) || 0;
       const isExpired = !seenAt || (Date.now() - seenAt >= 604800000);
       const isResetByAdmin = onboardingResetAt > seenAt;
       if (isExpired || isResetByAdmin) {
@@ -796,8 +741,8 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     if (!pending.visitLogged) {
       let vid = "";
       try {
-        vid = localStorage.getItem("yukki_visitor_id") || ("u_" + Math.random().toString(36).slice(2, 10));
-        localStorage.setItem("yukki_visitor_id", vid);
+        vid = localStorage.getItem(P + "visitor_id") || ("u_" + Math.random().toString(36).slice(2, 10));
+        localStorage.setItem(P + "visitor_id", vid);
       } catch { vid = "anon"; }
       const today = new Date().toISOString().slice(0, 10);
       const list = Array.isArray(nextDaily[today]) ? [...nextDaily[today]] : [];
@@ -934,21 +879,6 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
     });
   }, [items, searchQuery, selectedTag, metaMap, favoriteIds, frequentTemplateIds, usageCounts]);
 
-  const [gridCols, setGridCols] = useState(() => {
-    try {
-      const saved = Number(localStorage.getItem('yukki_grid_cols'));
-      if ([6, 7, 8].includes(saved)) return saved;
-    } catch {}
-    return 7;
-  });
-
-  const handleChangeGridCols = (cols) => {
-    if (![6, 7, 8].includes(cols)) return;
-    setGridCols(cols);
-    try {
-      localStorage.setItem('yukki_grid_cols', String(cols));
-    } catch {}
-  };
 
   const handleDropTemplate = (targetId) => {
     if (!draggedItemId || draggedItemId === targetId || !sheetRange) return;
@@ -1751,18 +1681,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
                 {renderFlagSvg('az')}
               </button>
 
-              <button
-                type="button"
-                data-canvas-id="tab-lite-btn"
-                onClick={() => setActiveTab('lite')}
-                className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm font-bold transition-colors"
-                style={{
-                  backgroundColor: activeTab === 'lite' ? THEME.primary : 'transparent',
-                  color: activeTab === 'lite' ? THEME.primaryFg : THEME.fg,
-                }}
-              >
-                <span data-canvas-id="tab-lite-text">Ykky-Lite</span>
-              </button>
+              {BRAND.hasLiteTab && (<button type="button" data-canvas-id="tab-lite-btn" onClick={() => setActiveTab('lite')} className="inline-flex h-9 items-center justify-center rounded-lg px-3 text-sm font-bold transition-colors" style={{ backgroundColor: activeTab === 'lite' ? THEME.primary : 'transparent', color: activeTab === 'lite' ? THEME.primaryFg : THEME.fg }}><span data-canvas-id="tab-lite-text">Ykky-Lite</span></button>)}
             </div>
 
             <button
@@ -1783,9 +1702,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
               data-canvas-id="header-title-brand"
               className="text-xl font-bold tracking-[-0.02em] sm:text-2xl"
               style={{ fontFamily: THEME.fontHeading, color: THEME.primary }}
-            >
-              ЮККИ
-            </span>
+            >{BRAND.name}</span>
 
             <button type="button" onClick={openOnboardingManual} title="Справка"
               className="relative inline-flex items-center justify-center rounded-full p-1 transition-all duration-500 hover:scale-110"
@@ -2332,7 +2249,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
             </div>
           </div>
         )}
-        {activeTab === 'lite' && (
+        {BRAND.hasLiteTab && activeTab === 'lite' && (
           <div
             data-canvas-id="lite-filter-toolbar"
             className="mb-3 flex w-full flex-col gap-3 rounded-xl border px-3.5 py-2.5 sm:min-h-[64px] sm:flex-row sm:items-center sm:justify-between"
@@ -3261,7 +3178,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
           </div>
         )}
 
-        {activeTab === 'lite' && (
+        {BRAND.hasLiteTab && activeTab === 'lite' && (
           <div data-canvas-id="lite-tab-content">
             {filteredLiteTemplates.length === 0 ? (
               <div
@@ -5757,7 +5674,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
           </div>
         )}
 
-        {isLiteAddOpen && (
+        {BRAND.hasLiteTab && isLiteAddOpen && (
           <div
             data-canvas-id="lite-add-modal-backdrop"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -5992,7 +5909,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
           </div>
         )}
 
-        {liteEditingItem && (
+        {BRAND.hasLiteTab && liteEditingItem && (
           <div
             data-canvas-id="lite-edit-modal-backdrop"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -6317,7 +6234,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
           </div>
         )}
 
-        {liteDeletingItem && (
+        {BRAND.hasLiteTab && liteDeletingItem && (
           <div
             data-canvas-id="lite-delete-modal-backdrop"
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -6376,7 +6293,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
           const allTemplates = [
             ...items.map((x) => ({ ...x, section: "Шаблоны" })),
             ...nonresTemplates.map((x) => ({ ...x, section: "Нерезиденты" })),
-            ...liteTemplates.map((x) => ({ ...x, section: "Ykky-Lite" }))
+            ...(BRAND.hasLiteTab ? liteTemplates.map((x) => ({ ...x, section: "Ykky-Lite" })) : [])
           ];
           const copiesMap = statsData.copies || {};
           const ranked = allTemplates
@@ -6404,7 +6321,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
                   style={{ borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.1)" }}>
                   <div className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5" style={{ color: THEME.primary }} />
-                    <h3 className="text-base font-bold">Аналитика использования — ЮККИ</h3>
+                    <h3 className="text-base font-bold">Аналитика использования — {BRAND.name}</h3>
                   </div>
                   <button type="button" onClick={() => setIsStatsModalOpen(false)} className="rounded-lg p-1 hover:bg-black/5">
                     <X className="h-4 w-4" />
@@ -6507,8 +6424,7 @@ className={`whitespace-pre-line text-xs min-[2000px]:text-[13.5px] leading-snug 
               <div className="mb-3 shrink-0 border-b pb-2.5 pr-14"
                 style={{ borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.1)" }}>
                 <div className="text-base font-bold">
-                  <span style={{ color: THEME.primary }}>ЮККИ</span>
-                  <span> — шаблоны ответов</span>
+                  <span style={{ color: THEME.primary }}>{BRAND.name}</span><span> — шаблоны ответов</span>
                 </div>
                 <p className="mt-0.5 text-[11px]" style={{ color: THEME.mutedText }}>
                   {isEditingOnboarding ? "Редактирование заголовков, описаний и новостей" : onboardingPaused ? "Пауза (" + onboardingSecondsLeft + " сек)" : "Закроется через " + onboardingSecondsLeft + " сек"}
