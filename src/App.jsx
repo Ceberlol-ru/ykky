@@ -315,7 +315,7 @@ function App({ data, updateItem, deleteItem, insertItem, followLink }) {
       "<path d='M11 42 H22.5 C27 42 30.2 39 30.2 35.2 L21 35.2 H15.5 C12.8 35.2 11 38.2 11 42 Z' fill='#0077DC'/>" +
       "<path d='M21.5 35.2 H30.2 C30.2 39 27.8 41.5 24.5 42 Z' fill='#00B8D9'/>" +
       "</g></svg>";
-      const yukkiSvg = "<svg xmlns='" + ns + "' viewBox='0 0 64 64'>" +
+    const yukkiSvg = "<svg xmlns='" + ns + "' viewBox='0 0 64 64'>" +
         "<defs><clipPath id='yc'><circle cx='32' cy='32' r='25'/></clipPath></defs>" +
         "<rect width='64' height='64' rx='14' fill='#F4485E'/>" +
         "<circle cx='32' cy='32' r='25' fill='#FFFFFF'/>" +
